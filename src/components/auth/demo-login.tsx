@@ -26,16 +26,16 @@ export function DemoLoginButtons({ className, size = "lg" }: { className?: strin
     }
   };
   return (
-    <div className={cn("space-y-2", className)}>
-      {/* Each button keeps its label on one line; they wrap onto separate rows when the column is narrow. */}
-      <div className="flex flex-wrap gap-2">
-        <Button size={size} onClick={() => signIn("teacher")} disabled={busy !== null} data-testid="demo-teacher" className="grow basis-52">
-          <Presentation aria-hidden className="size-5" />
-          {busy === "teacher" ? dict.common.loading : dict.landing.demoTeacher}
+    <div className={cn("min-w-0 space-y-2", className)}>
+      {/* Allow long translated labels to wrap without overflowing narrow mobile cards. */}
+      <div className="flex min-w-0 flex-wrap gap-2">
+        <Button size={size} onClick={() => signIn("teacher")} disabled={busy !== null} data-testid="demo-teacher" className="min-w-0 max-w-full grow basis-52 h-auto! min-h-12 py-2">
+          <Presentation aria-hidden className="size-5 shrink-0" />
+          <span className="min-w-0 whitespace-normal wrap-break-word text-center leading-snug">{busy === "teacher" ? dict.common.loading : dict.landing.demoTeacher}</span>
         </Button>
-        <Button size={size} variant="secondary" onClick={() => signIn("student")} disabled={busy !== null} data-testid="demo-student" className="grow basis-52">
-          <GraduationCap aria-hidden className="size-5" />
-          {busy === "student" ? dict.common.loading : dict.landing.demoStudent}
+        <Button size={size} variant="secondary" onClick={() => signIn("student")} disabled={busy !== null} data-testid="demo-student" className="min-w-0 max-w-full grow basis-52 h-auto! min-h-12 py-2">
+          <GraduationCap aria-hidden className="size-5 shrink-0" />
+          <span className="min-w-0 whitespace-normal wrap-break-word text-center leading-snug">{busy === "student" ? dict.common.loading : dict.landing.demoStudent}</span>
         </Button>
       </div>
       {error ? <p className="text-sm text-danger">{error}</p> : null}
