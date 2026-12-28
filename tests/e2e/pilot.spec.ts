@@ -99,8 +99,15 @@ test("classroom pilot: class, accounts, live lesson and saved results", async ({
   await expect(teacher.getByTestId("answered-count")).toHaveText("2 of 2 answered");
 
   // --- Activity 2: one student's network drops while answering -------------
+  // Wait for both live connections to receive the new prompt before disconnecting a browser.
+  // The previous activity also satisfies a visibility-only check.
+  const prompts = students.map(({ page }) => page.getByTestId("student-activity").getByRole("heading"));
+  const previous = await prompts[0].innerText();
   await teacher.getByTestId("next-activity").click();
-  await expect(students[1].page.getByTestId("student-activity")).toBeVisible();
+  for (const prompt of prompts) {
+    await expect(prompt).not.toHaveText(previous);
+    await expect(prompt).toBeVisible();
+  }
   await answerCurrent(students[0].page);
   await students[1].context.setOffline(true);
   await answerCurrent(students[1].page);
