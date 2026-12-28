@@ -32,8 +32,8 @@ export function callbackUrl(): string {
 }
 
 /** Trades a Supabase access token for this site's own session (the server checks the token with Supabase first). */
-export function startLocalSession(accessToken: string): Promise<{ redirect: string; user: { role: string } }> {
-  return api("/api/auth/supabase/session", { body: { accessToken } });
+export function startLocalSession(accessToken: string, remember = false): Promise<{ redirect: string; user: { role: string } }> {
+  return api("/api/auth/supabase/session", { body: { accessToken, remember } });
 }
 
 export function looksLikeEmail(value: string): boolean {

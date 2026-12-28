@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 
 const securityHeaders = [
+  { key: "Content-Security-Policy", value: "frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'" },
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "same-origin" },
   { key: "X-Frame-Options", value: "DENY" },
@@ -12,6 +13,14 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  async rewrites() {
+    if (!process.env.VERCEL) return [];
+    const origin = process.env.ACADEMY_ORIGIN;
+    if (!origin || !origin.startsWith("https://") || new URL(origin).origin !== origin) {
+      throw new Error("Set ACADEMY_ORIGIN to a dedicated HTTPS school server origin without a trailing slash");
+    }
+    return { beforeFiles: [{ source: "/:path*", destination: origin + "/:path*" }], afterFiles: [], fallback: [] };
+  },
   // Native / Node-only packages stay out of the server bundle.
   serverExternalPackages: ["better-sqlite3", "unpdf", "mammoth"],
   // Files read at run time by paths the bundler cannot see; without them a serverless host leaves them out of the deployment.

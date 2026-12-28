@@ -393,6 +393,7 @@ export const en = {
     footerNote: "Designed for classroom learning workstations and an interactive touchscreen.",
   },
   auth: {
+    remember: "Remember this device for 30 days · private devices only",
     signInTitle: "Sign in",
     signInLead: "Sign in with your name (or the username on your slip) and your password.",
     loginName: "Name or username",

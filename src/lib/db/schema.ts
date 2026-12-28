@@ -681,4 +681,28 @@ CREATE TABLE classroom_commands (
 CREATE INDEX classroom_commands_student ON classroom_commands(student_id, delivered_at, created_at);
 `,
   },
+  {
+    id: 8,
+    name: "academy",
+    sql: `
+CREATE INDEX session_expiry ON auth_sessions(expires_at);
+CREATE INDEX lesson_activity ON learning_events(user_id,kind,lesson_id,created_at);
+CREATE TABLE academy_identity(singleton INTEGER PRIMARY KEY CHECK(singleton=1), organization TEXT NOT NULL, preview INTEGER NOT NULL);
+CREATE TABLE mentor_requests(user_id TEXT PRIMARY KEY REFERENCES users ON DELETE CASCADE, first TEXT NOT NULL,last TEXT NOT NULL,phone TEXT NOT NULL,specialty TEXT NOT NULL,bio TEXT NOT NULL,listed INTEGER NOT NULL, state TEXT DEFAULT 'pending' CHECK(state IN ('pending','approved','declined')));
+CREATE TABLE courses(id TEXT PRIMARY KEY, owner TEXT NOT NULL REFERENCES users,title TEXT NOT NULL,description TEXT NOT NULL,subject TEXT NOT NULL,capacity INTEGER NOT NULL CHECK(capacity BETWEEN 1 AND 500), published INTEGER NOT NULL DEFAULT 0);
+CREATE TABLE course_modules(course TEXT REFERENCES courses ON DELETE CASCADE,lesson TEXT REFERENCES lessons ON DELETE CASCADE,position INTEGER NOT NULL,PRIMARY KEY(course,lesson));
+CREATE TABLE enrollments(course TEXT REFERENCES courses,student TEXT REFERENCES users ON DELETE CASCADE,created INTEGER NOT NULL,PRIMARY KEY(course,student));
+CREATE INDEX my_courses ON enrollments(student,created DESC);
+CREATE TABLE meetings(id TEXT PRIMARY KEY,course TEXT REFERENCES courses,starts INTEGER NOT NULL,topic TEXT NOT NULL);
+CREATE INDEX agenda ON meetings(course,starts);
+CREATE TABLE attendance(meeting TEXT REFERENCES meetings,student TEXT REFERENCES users ON DELETE CASCADE,PRIMARY KEY(meeting,student));
+CREATE TABLE leads(id TEXT PRIMARY KEY,contact TEXT NOT NULL,interest TEXT NOT NULL,source TEXT NOT NULL,stage INTEGER NOT NULL DEFAULT 0 CHECK(stage BETWEEN 0 AND 6),staff TEXT REFERENCES users,followup TEXT,notes TEXT DEFAULT '',created INTEGER NOT NULL);
+CREATE INDEX pipeline ON leads(stage,created DESC);
+CREATE TABLE academy_prices(sku TEXT PRIMARY KEY,gel INTEGER NOT NULL CHECK(gel BETWEEN 0 AND 100000));
+CREATE TABLE basket(student TEXT REFERENCES users ON DELETE CASCADE,sku TEXT NOT NULL,PRIMARY KEY(student,sku));
+CREATE TABLE test_orders(id TEXT PRIMARY KEY,student TEXT REFERENCES users ON DELETE CASCADE,total INTEGER NOT NULL,created INTEGER NOT NULL);
+CREATE TABLE test_access(student TEXT REFERENCES users ON DELETE CASCADE,sku TEXT NOT NULL,order_id TEXT REFERENCES test_orders ON DELETE CASCADE,gel INTEGER NOT NULL,PRIMARY KEY(student,sku));
+CREATE TABLE academy_log(id INTEGER PRIMARY KEY,actor TEXT REFERENCES users ON DELETE SET NULL,action TEXT NOT NULL,entity TEXT NOT NULL,created INTEGER NOT NULL);
+`,
+  },
 ];

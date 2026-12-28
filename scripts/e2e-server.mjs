@@ -12,6 +12,7 @@ const env = {
   ...process.env,
   DATABASE_PATH: path.join(dataDir, "future-classroom.db"),
   UPLOAD_DIR: path.join(dataDir, "uploads"),
+  ACADEMY_PREVIEW: "true",
   SEED_DEMO: "true",
   DEMO_MODE: "true",
   // Open access is the default; the suites that test sign-in turn it off (a config may set OPEN_ACCESS itself).

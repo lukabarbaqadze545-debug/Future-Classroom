@@ -1,0 +1,22 @@
+-- Offline only. Back up first. Keep later records in the backup.
+BEGIN IMMEDIATE;
+CREATE TEMP TABLE guard(version INTEGER CHECK(version=8));
+INSERT INTO guard SELECT max(id) FROM schema_migrations;
+DROP TABLE guard;
+DROP TABLE academy_log;
+DROP TABLE test_access;
+DROP TABLE test_orders;
+DROP TABLE basket;
+DROP TABLE academy_prices;
+DROP TABLE leads;
+DROP TABLE attendance;
+DROP TABLE meetings;
+DROP TABLE enrollments;
+DROP TABLE course_modules;
+DROP TABLE courses;
+DROP TABLE mentor_requests;
+DROP TABLE academy_identity;
+DROP INDEX session_expiry;
+DROP INDEX lesson_activity;
+DELETE FROM schema_migrations WHERE id=8;
+COMMIT;

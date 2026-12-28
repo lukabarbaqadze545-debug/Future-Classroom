@@ -28,27 +28,28 @@ export interface CurrentUser {
 
 /** Whether cookies should carry the Secure flag for this request. */
 export async function shouldUseSecureCookies(): Promise<boolean> {
-  if (process.env.COOKIE_SECURE === "true") return true;
+  if ((process.env.NODE_ENV === "production" && process.env.ACADEMY_PREVIEW !== "true") || process.env.COOKIE_SECURE === "true") return true;
   if (process.env.COOKIE_SECURE === "false") return false;
   const h = await headers();
   return h.get("x-forwarded-proto") === "https";
 }
 
-export async function createAuthSession(userId: string): Promise<void> {
+export async function createAuthSession(userId: string, remember = false): Promise<void> {
+  const ttl = remember ? 30 * 86400_000 : SESSION_TTL_MS;
   const token = newToken();
   const db = getDb();
   const created = now();
   db.prepare("DELETE FROM auth_sessions WHERE expires_at < ?").run(created);
   db.prepare(
     "INSERT INTO auth_sessions (token_hash, user_id, expires_at, created_at) VALUES (?, ?, ?, ?)",
-  ).run(hashToken(token), userId, created + SESSION_TTL_MS, created);
+  ).run(hashToken(token), userId, created + ttl, created);
   const store = await cookies();
   store.set(AUTH_COOKIE, token, {
     httpOnly: true,
     sameSite: "lax",
     secure: await shouldUseSecureCookies(),
     path: "/",
-    maxAge: SESSION_TTL_MS / 1000,
+    maxAge: remember ? ttl / 1000 : undefined,
   });
 }
 

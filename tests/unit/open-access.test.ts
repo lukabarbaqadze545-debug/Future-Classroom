@@ -1,4 +1,4 @@
-import os from "node:os";
+
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { demoModeEnabled, demoSignInEnabled, openAccessEnabled, seedDemoEnabled } from "@/lib/config";
@@ -30,14 +30,14 @@ describe("Open access (no sign-in)", () => {
     expect(openAccessEnabled()).toBe(false);
   });
 
-  it("allows the one-click demo sign-in and seeds the demo school, even in a production build", () => {
+  it("allows the one-click demo sign-in and seeds the demo school, only in a preview", () => {
     (process.env as Record<string, string | undefined>).NODE_ENV = "production";
     delete process.env.DEMO_MODE;
     delete process.env.SEED_DEMO;
     delete process.env.OPEN_ACCESS;
     expect(demoModeEnabled()).toBe(false);
-    expect(demoSignInEnabled()).toBe(true);
-    expect(seedDemoEnabled()).toBe(true);
+    expect(demoSignInEnabled()).toBe(false);
+    expect(seedDemoEnabled()).toBe(false);
     // An explicit SEED_DEMO=false still wins.
     process.env.SEED_DEMO = "false";
     expect(seedDemoEnabled()).toBe(false);
@@ -59,7 +59,7 @@ describe("Open access (no sign-in)", () => {
 });
 
 describe("Where the data lives", () => {
-  it("is the data folder of the project, and the temporary folder on Vercel (a read-only deployment)", () => {
+  it("is the data folder of the project, and fails closed on Vercel (a read-only deployment)", () => {
     const saved = { VERCEL: process.env.VERCEL, DATABASE_PATH: process.env.DATABASE_PATH, UPLOAD_DIR: process.env.UPLOAD_DIR };
     try {
       delete process.env.DATABASE_PATH;
@@ -68,8 +68,8 @@ describe("Where the data lives", () => {
       expect(databasePath()).toBe(path.join(process.cwd(), "data", "future-classroom.db"));
       expect(uploadDir()).toBe(path.join(process.cwd(), "data", "uploads"));
       process.env.VERCEL = "1";
-      expect(databasePath()).toBe(path.join(os.tmpdir(), "future-classroom", "future-classroom.db"));
-      expect(uploadDir()).toBe(path.join(os.tmpdir(), "future-classroom", "uploads"));
+      expect(databasePath).toThrow();
+      expect(uploadDir).toThrow();
       // Explicit settings win everywhere.
       process.env.DATABASE_PATH = "/data/school.db";
       process.env.UPLOAD_DIR = "/data/files";

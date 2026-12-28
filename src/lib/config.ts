@@ -13,11 +13,12 @@ function flag(name: string, fallback: boolean): boolean {
  * must not end up with one-click teacher sign-in or accounts whose password
  * is published in the README.
  */
-const developmentDefault = () => process.env.NODE_ENV !== "production";
+export const previewEnabled = () => process.env.VERCEL_ENV !== "production" &&
+  (process.env.NODE_ENV !== "production" || process.env.ACADEMY_PREVIEW === "true");
 
 /** One-click demo sign-in buttons (DEMO_MODE). */
 export function demoModeEnabled(): boolean {
-  return flag("DEMO_MODE", developmentDefault());
+  return previewEnabled() && flag("DEMO_MODE", true);
 }
 
 /**
@@ -26,11 +27,11 @@ export function demoModeEnabled(): boolean {
  * should create accounts (from the class page).
  */
 export function selfRegistrationEnabled(): boolean {
-  return flag("SELF_REGISTRATION", true);
+  return flag("SELF_REGISTRATION", true) && (previewEnabled() || Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY));
 }
 
 /**
- * Open access (OPEN_ACCESS, on by default): no sign-in and no registration.
+ * Open access (OPEN_ACCESS, preview only): no sign-in and no registration.
  * Everyone who opens the site chooses "demo teacher" or "demo student" and
  * works as that demo account, so anyone with the link can do everything the
  * demo teacher can. Set OPEN_ACCESS=false for a school with real students:
@@ -38,7 +39,7 @@ export function selfRegistrationEnabled(): boolean {
  * `npm run doctor` reports open access as a problem while it is on.
  */
 export function openAccessEnabled(): boolean {
-  return flag("OPEN_ACCESS", true);
+  return previewEnabled() && flag("OPEN_ACCESS", true);
 }
 
 /** The one-click demo sign-in route works with DEMO_MODE and with open access. */
@@ -48,7 +49,7 @@ export function demoSignInEnabled(): boolean {
 
 /** Seed the demo school into an empty database (SEED_DEMO); open access needs it. */
 export function seedDemoEnabled(): boolean {
-  return flag("SEED_DEMO", developmentDefault() || openAccessEnabled());
+  return previewEnabled() && flag("SEED_DEMO", true);
 }
 
 /**

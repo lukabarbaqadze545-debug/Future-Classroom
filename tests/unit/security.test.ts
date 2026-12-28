@@ -138,11 +138,11 @@ describe("demo sign-in and demo accounts are opt-in for production builds; regis
     env.NODE_ENV = "production";
     expect(demoModeEnabled()).toBe(false);
     expect(seedDemoEnabled()).toBe(false);
-    expect(selfRegistrationEnabled()).toBe(true);
+    expect(selfRegistrationEnabled()).toBe(Boolean(env.NEXT_PUBLIC_SUPABASE_URL && env.NEXT_PUBLIC_SUPABASE_ANON_KEY));
     env.SELF_REGISTRATION = "false";
     expect(selfRegistrationEnabled()).toBe(false);
     env.DEMO_MODE = "true";
-    expect(demoModeEnabled()).toBe(true);
+    expect(demoModeEnabled()).toBe(false);
     env.NODE_ENV = "development";
     delete env.DEMO_MODE;
     expect(demoModeEnabled()).toBe(true);

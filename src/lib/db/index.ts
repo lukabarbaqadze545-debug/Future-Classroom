@@ -7,7 +7,7 @@ import { seedDemoSchool } from "./seed";
 import { syncBuiltInContent } from "./builtin";
 import { upgradeMaterialIndexes } from "./material-index";
 import { syncBuiltInBooks } from "./builtin-books";
-import { seedDemoEnabled } from "@/lib/config";
+import { previewEnabled, seedDemoEnabled } from "@/lib/config";
 
 export type DB = Database.Database;
 
@@ -51,11 +51,24 @@ export function openDatabase(file: string): DB {
  * Process-wide database connection. The first call creates the schema and,
  * on an empty database, seeds the demo school (see `seedDemoEnabled`).
  */
+export function bindSchool(db:DB, organization:string, preview:boolean) {
+  db.prepare("INSERT OR IGNORE INTO academy_identity VALUES(1,?,?)").run(organization,Number(preview));
+  if (!db.prepare("SELECT 1 FROM academy_identity WHERE organization=? AND preview=?").get(organization,Number(preview))) {
+    throw new Error("Wrong organization or preview database");
+  }
+}
+
 export function getDb(): DB {
+  if(process.env.VERCEL) throw new Error("Persistent school origin required");
   if (g.__fcDb) return g.__fcDb;
   const file = databasePath();
   const db = openDatabase(file);
-  g.__fcDb = db;
+  try {
+    bindSchool(db,process.env.ACADEMY_ID || "default",previewEnabled());
+  } catch (error) {
+    db.close();
+    throw error;
+  }
   // Lets `npm run restore` see that a server is using this database.
   try {
     fs.writeFileSync(`${file}.pid`, String(process.pid));
@@ -78,6 +91,7 @@ export function getDb(): DB {
   syncBuiltInBooks(db);
   // Materials indexed by an older version are brought up to date, once.
   upgradeMaterialIndexes(db);
+  g.__fcDb = db;
   return db;
 }
 

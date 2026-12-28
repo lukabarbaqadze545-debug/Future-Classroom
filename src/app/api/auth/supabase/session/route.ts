@@ -17,8 +17,8 @@ import { accountForSupabaseUser } from "@/lib/services/supabase-accounts";
 export const POST = handler(async (req) => {
   if (!supabaseConfig()) throw new ApiError(404, "not_found");
   rateLimit(`supabase-session:${clientKey(req)}`, 60, 60_000);
-  const { accessToken } = await readJson(req, z.object({ accessToken: z.string().min(20).max(4000) }));
+  const { accessToken, remember } = await readJson(req, z.object({ remember: z.boolean().optional(), accessToken: z.string().min(20).max(4000) }));
   const user = accountForSupabaseUser(await verifyAccessToken(accessToken));
-  await createAuthSession(user.id);
+  await createAuthSession(user.id, remember);
   return json({ user, redirect: user.role === "student" ? "/student" : "/teacher" });
 });

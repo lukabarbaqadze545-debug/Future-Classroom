@@ -15,7 +15,7 @@ import { CheckEmail } from "./check-email";
 
 function safeNext(next: string | null): string | null {
   // Only allow same-site relative paths.
-  return next && next.startsWith("/") && !next.startsWith("//") ? next : null;
+  return next && next.startsWith("/") && !next.startsWith("//") && !next.includes("\\") && !/\s/.test(next) ? next : null;
 }
 
 /**
@@ -35,6 +35,7 @@ export function LoginForm({ next, allowRegister = true, supabase = null }: { nex
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
+    const remember = data.has("remember");
     const identifier = String(data.get("username")).trim();
     setBusy(true);
     setError(null);
@@ -46,10 +47,10 @@ export function LoginForm({ next, allowRegister = true, supabase = null }: { nex
           if (failure && classifyAuthError(failure) === "not_confirmed") setUnconfirmed(identifier);
           throw failure ?? new Error("no session");
         }
-        signedIn = await startLocalSession(result.session.access_token);
+        signedIn = await startLocalSession(result.session.access_token, remember);
       } else {
         signedIn = await api<{ redirect: string; user: { role: string } }>("/api/auth/login", {
-          body: { username: identifier, password: String(data.get("password")) },
+          body: { remember, username: identifier, password: String(data.get("password")) },
         });
       }
       const { redirect, user } = signedIn;
@@ -72,6 +73,7 @@ export function LoginForm({ next, allowRegister = true, supabase = null }: { nex
         {(ids) => <Input {...ids} name="username" autoComplete="username" required autoCapitalize="none" spellCheck={false} />}
       </Field>
       <Field label={dict.auth.password}>{(ids) => <Input {...ids} name="password" type="password" autoComplete="current-password" required />}</Field>
+      <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="remember" />{dict.auth.remember}</label>
       <Button type="submit" size="lg" className="w-full" disabled={busy}>
         {busy ? dict.auth.signingIn : dict.auth.signIn}
       </Button>
