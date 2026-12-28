@@ -21,7 +21,10 @@ export function databasePath(): string {
 export function migrate(db: DB): void {
   db.exec(`CREATE TABLE IF NOT EXISTS schema_migrations (id INTEGER PRIMARY KEY, name TEXT NOT NULL, applied_at INTEGER NOT NULL)`);
   const applied = new Set(
-    db.prepare("SELECT id FROM schema_migrations").all().map((row) => (row as { id: number }).id),
+    db
+      .prepare("SELECT id FROM schema_migrations")
+      .all()
+      .map((row) => (row as { id: number }).id),
   );
   for (const migration of MIGRATIONS) {
     if (applied.has(migration.id)) continue;
@@ -51,25 +54,26 @@ export function openDatabase(file: string): DB {
  * Process-wide database connection. The first call creates the schema and,
  * on an empty database, seeds the demo school (see `seedDemoEnabled`).
  */
-export function bindSchool(db:DB, organization:string, preview:boolean) {
-  if(!db.prepare("SELECT 1 FROM academy_identity").get()){
-    if(db.prepare("SELECT 1 FROM users WHERE id!='system-content' LIMIT 1").get() && preview)throw new Error("Use a new, isolated preview database");
+export function bindSchool(db: DB, organization: string, preview: boolean) {
+  if (!db.prepare("SELECT 1 FROM academy_identity").get()) {
+    if (db.prepare("SELECT 1 FROM users WHERE id!='system-content' LIMIT 1").get() && preview)
+      throw new Error("Use a new, isolated preview database");
     // No session issued before the initial organization binding may survive an upgrade.
     db.prepare("DELETE FROM auth_sessions").run();
   }
-  db.prepare("INSERT OR IGNORE INTO academy_identity VALUES(1,?,?)").run(organization,Number(preview));
-  if (!db.prepare("SELECT 1 FROM academy_identity WHERE organization=? AND preview=?").get(organization,Number(preview))) {
+  db.prepare("INSERT OR IGNORE INTO academy_identity VALUES(1,?,?)").run(organization, Number(preview));
+  if (!db.prepare("SELECT 1 FROM academy_identity WHERE organization=? AND preview=?").get(organization, Number(preview))) {
     throw new Error("Wrong organization or preview database");
   }
 }
 
 export function getDb(): DB {
-  if(process.env.VERCEL) throw new Error("Persistent school origin required");
+  if (process.env.VERCEL) throw new Error("Persistent school origin required");
   if (g.__fcDb) return g.__fcDb;
   const file = databasePath();
   const db = openDatabase(file);
   try {
-    bindSchool(db,process.env.ACADEMY_ID || "default",previewEnabled());
+    bindSchool(db, process.env.ACADEMY_ID || "default", previewEnabled());
   } catch (error) {
     db.close();
     throw error;

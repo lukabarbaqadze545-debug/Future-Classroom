@@ -13,8 +13,9 @@ function flag(name: string, fallback: boolean): boolean {
  * must not end up with one-click teacher sign-in or accounts whose password
  * is published in the README.
  */
-export const previewEnabled = () => process.env.VERCEL_ENV !== "production" &&
-  (flag("ACADEMY_PREVIEW", process.env.NODE_ENV === "test" || process.env.NODE_ENV === "development"));
+export const previewEnabled = () =>
+  process.env.VERCEL_ENV !== "production" &&
+  flag("ACADEMY_PREVIEW", process.env.NODE_ENV === "test" || process.env.NODE_ENV === "development");
 
 /** One-click demo sign-in buttons (DEMO_MODE). */
 export function demoModeEnabled(): boolean {
@@ -27,7 +28,10 @@ export function demoModeEnabled(): boolean {
  * should create accounts (from the class page).
  */
 export function selfRegistrationEnabled(): boolean {
-  return flag("SELF_REGISTRATION", true) && (previewEnabled() || Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY));
+  return (
+    flag("SELF_REGISTRATION", true) &&
+    (previewEnabled() || Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY))
+  );
 }
 
 /**

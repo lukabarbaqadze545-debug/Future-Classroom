@@ -1,10 +1,11 @@
+import { Ledger, Amount } from "@/components/academy/ledger";
 import { Reports, Opportunities, Completions } from "@/components/academy/extensions";
 import Link from "next/link";
 import { ALL_ROLES, requirePageUser } from "@/lib/auth/session";
 import { getDictionary } from "@/lib/i18n/server";
 import { SiteHeader, PageContainer } from "@/components/layout/site-header";
 import { Action } from "@/components/academy/ui";
-import { courseQuery, prices, rows, type Course } from "@/lib/academy/service";
+import { courseQuery, prices, quote, rows, type Course } from "@/lib/academy/service";
 import { SUBJECTS, type Role } from "@/lib/domain/catalog";
 import { getDb } from "@/lib/db";
 import { examples } from "@/lib/academy/catalog";
@@ -39,8 +40,7 @@ export default async function Workspace({ searchParams }: PageProps<"/workspace"
       );
   const samples = examples(locale),
     rates = preview ? prices(getDb()) : new Map<string, number>();
-  const basket = preview && student ? rows<{ sku: string }>("SELECT sku FROM basket WHERE student=?", u.id) : [];
-  const total = basket.reduce((sum, p) => sum + rates.get(p.sku)!, 0);
+  const { lines: basket, total, coupon } = preview && student ? quote(getDb(), u.id) : { lines: [], total: 0, coupon: "" };
   const history =
     preview && student
       ? rows<{ sku: string; gel: number; created: number }>(
@@ -195,6 +195,16 @@ export default async function Workspace({ searchParams }: PageProps<"/workspace"
           roster.map((s) => (
             <div key={s.id}>
               {s.display_name} · {a.viewed} {s.viewed}/{lessons.length}
+              {admin && !preview && (
+                <details>
+                  <summary>{a.invoice}</summary>
+                  <p>{a.ledgerNote}</p>
+                  <Action name="invoice" id={c.id} label={a.invoice}>
+                    <input type="hidden" name="student" value={s.id} />
+                    <Amount label={a.invoice} />
+                  </Action>
+                </details>
+              )}
               {admin &&
                 !preview &&
                 (completed.has(s.id) ? (
@@ -421,9 +431,17 @@ export default async function Workspace({ searchParams }: PageProps<"/workspace"
               </h2>
               {basket.map((p) => (
                 <Action key={p.sku} name="remove" id={p.sku} label={a.remove}>
-                  {samples.find((c) => c.id === p.sku)?.title} · {rates.get(p.sku)} ₾
+                  {samples.find((c) => c.id === p.sku)?.title} · {p.gel} ₾
                 </Action>
               ))}
+              {!!basket.length && (
+                <Action name="coupon" label={a.save}>
+                  <label>
+                    {a.coupon} · STUDY10 (−10%)
+                    <input name="code" defaultValue={coupon} maxLength={30} />
+                  </label>
+                </Action>
+              )}
               {!!basket.length && (
                 <Action name="checkout" label={a.checkout}>
                   <input type="hidden" name="total" value={total} />
@@ -451,6 +469,7 @@ export default async function Workspace({ searchParams }: PageProps<"/workspace"
           {student && mentor()}
           {student && <Completions u={u} />}
           {admin && <Reports />}
+          {admin && !preview && <Ledger page={Math.max(1, parseInt(String(q.ledger)) || 1)} />}
           {(student || admin) && <Opportunities u={u} />}
           {!student && !!rows("SELECT 1 FROM mentor_requests WHERE user_id=? AND listed=1", u.id).length && (
             <Action name="unlist" label={a.unlist} />

@@ -13,19 +13,19 @@ import { SpotlightPointer } from "@/components/motion/spotlight-pointer";
 export default async function School({ children }: { children: React.ReactNode }) {
   const [{ locale, dict }, user] = await Promise.all([getDictionary(), getCurrentUser()]);
   return (
-        <I18nProvider locale={locale} dict={dict}>
-          {supabaseConfig() ? <AuthHashRedirect /> : null}
-          <DraftScopeProvider userId={user?.id ?? null}>
-            <EngagementProvider timeZone={schoolTimeZone()}>{children}</EngagementProvider>
-            <SpotlightPointer />
-          </DraftScopeProvider>
-          {user?.role === "student" && classroomControlAvailable() ? (
-            <>
-              {/* Room under the page for the help button, so it never covers the last lines. */}
-              <div aria-hidden className="h-16 print:hidden" />
-              <StudentPresence />
-            </>
-          ) : null}
-        </I18nProvider>
+    <I18nProvider locale={locale} dict={dict}>
+      {supabaseConfig() ? <AuthHashRedirect /> : null}
+      <DraftScopeProvider userId={user?.id ?? null}>
+        <EngagementProvider timeZone={schoolTimeZone()}>{children}</EngagementProvider>
+        <SpotlightPointer />
+      </DraftScopeProvider>
+      {user?.role === "student" && classroomControlAvailable() ? (
+        <>
+          {/* Room under the page for the help button, so it never covers the last lines. */}
+          <div aria-hidden className="h-16 print:hidden" />
+          <StudentPresence />
+        </>
+      ) : null}
+    </I18nProvider>
   );
 }

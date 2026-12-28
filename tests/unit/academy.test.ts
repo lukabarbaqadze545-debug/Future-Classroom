@@ -112,3 +112,30 @@ it("accepts only admin-confirmed, non-preview completion records for enrolled le
   mutate(db, a, mark, false);
   expect(db.prepare("SELECT length(code) n,title FROM completions").get()).toEqual({ n: 28, title: "Workshop" });
 });
+it("keeps external accounts in tetri and prevents overpayment or voiding a settled invoice", () => {
+  mutate(db, t, { action: "course", title: "Design", description: "Studio", subject: "arts", capacity: 5 });
+  const { id } = db.prepare("SELECT id FROM courses").get() as { id: string };
+  db.prepare("INSERT INTO enrollments VALUES(?,?,?)").run(id, s.id, 1);
+  const invoice = { action: "invoice", student: s.id, id, amount: "32,05" };
+  expect(() => mutate(db, a, invoice, true)).toThrow();
+  expect(() => mutate(db, t, invoice, false)).toThrow();
+  mutate(db, a, invoice, false);
+  const record = db.prepare("SELECT id,amount FROM invoices").get() as { id: string; amount: number };
+  expect(record.amount).toBe(3205);
+  const receipt = { action: "payment", id: record.id, amount: "32.05" };
+  mutate(db, a, receipt, false);
+  expect(() => mutate(db, a, receipt, false)).toThrow();
+  expect(() => mutate(db, a, { action: "voidInvoice", id: record.id }, false)).toThrow();
+  const payment = db.prepare("SELECT id FROM payments").get() as { id: string };
+  mutate(db, a, { action: "voidPayment", id: payment.id }, false);
+  mutate(db, a, { action: "voidInvoice", id: record.id }, false);
+});
+it("prices coupons only on the server and removes them at test checkout", () => {
+  mutate(db, s, { action: "add", id: "web" });
+  expect(() => mutate(db, s, { action: "coupon", code: "wrong" })).toThrow();
+  mutate(db, s, { action: "coupon", code: "study10" });
+  expect(() => mutate(db, s, { action: "checkout", total: 1 })).toThrow();
+  mutate(db, s, { action: "checkout", total: 306 });
+  expect(db.prepare("SELECT total,coupon FROM test_orders").get()).toEqual({ total: 306, coupon: "STUDY10" });
+  expect(db.prepare("SELECT * FROM test_coupons").all()).toEqual([]);
+});

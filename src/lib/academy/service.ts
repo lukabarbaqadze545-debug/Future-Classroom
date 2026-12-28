@@ -34,6 +34,17 @@ export function prices(db: DB) {
   for (const row of db.prepare("SELECT * FROM academy_prices").all() as { sku: string; gel: number }[]) map.set(row.sku, row.gel);
   return map;
 }
+// Sandbox codes never apply to the external ledger. Prices use whole GEL in this preview.
+const coupons = new Map([["STUDY10", 10]]);
+export function quote(db: DB, student: string) {
+  const cart = db.prepare("SELECT sku FROM basket WHERE student=?").all(student) as { sku: string }[];
+  const rates = prices(db);
+  const coupon =
+    (db.prepare("SELECT code FROM test_coupons WHERE student=?").get(student) as { code: string } | undefined)?.code ?? "";
+  const percent = coupons.get(coupon) ?? 0;
+  const lines = cart.map(({ sku }) => ({ sku, gel: Math.round((rates.get(sku)! * (100 - percent)) / 100) }));
+  return { lines, coupon, total: lines.reduce((sum, c) => sum + c.gel, 0) };
+}
 const short = z.string().trim().min(1).max(120);
 const number = z.coerce.number().int().nonnegative();
 const text = z.string().trim().min(3).max(1500);
@@ -79,6 +90,56 @@ export function mutate(db: DB, u: CurrentUser | null, data: Record<string, unkno
         const manages = (course: string) =>
           !student && has("SELECT 1 FROM courses WHERE id=? AND (owner=? OR ?)", course, u.id, +admin);
         switch (action) {
+          case "invoice":
+          case "payment": {
+            allow(admin && !preview);
+            const amount = z
+              .string()
+              .regex(/^[0-9]{1,6}([.,][0-9]{1,2})?$/)
+              .parse(data.amount);
+            const tetri = Math.round(Number(amount.replace(",", ".")) * 100);
+            allow(tetri > 0);
+            entity = newId();
+            if (action === "invoice") {
+              const sid = short.parse(data.student);
+              changed(
+                run(
+                  "INSERT INTO invoices SELECT ?,course,student,?,?,NULL FROM enrollments WHERE course=? AND student=?",
+                  entity,
+                  tetri,
+                  now,
+                  id,
+                  sid,
+                ),
+              );
+            } else {
+              changed(
+                run(
+                  "INSERT INTO payments SELECT ?,id,?,?,NULL FROM invoices i WHERE id=? AND voided IS NULL AND amount>=?+coalesce((SELECT sum(amount) FROM payments WHERE invoice=i.id AND voided IS NULL),0)",
+                  entity,
+                  tetri,
+                  now,
+                  id,
+                  tetri,
+                ),
+              );
+            }
+            break;
+          }
+          case "voidInvoice":
+          case "voidPayment":
+            allow(admin && !preview);
+            if (action === "voidPayment") changed(run("UPDATE payments SET voided=? WHERE id=? AND voided IS NULL", now, id));
+            else
+              changed(
+                run(
+                  "UPDATE invoices SET voided=? WHERE id=? AND voided IS NULL AND NOT EXISTS(SELECT 1 FROM payments WHERE invoice=? AND voided IS NULL)",
+                  now,
+                  id,
+                  id,
+                ),
+              );
+            break;
           case "complete": {
             allow(admin && !preview);
             const sid = short.parse(data.student);
@@ -305,15 +366,24 @@ export function mutate(db: DB, u: CurrentUser | null, data: Record<string, unkno
               run("INSERT OR IGNORE INTO basket VALUES(?,?)", u.id, id);
             } else run("DELETE FROM basket WHERE student=? AND sku=?", u.id, id);
             break;
+          case "coupon": {
+            allow(preview && student);
+            const code = z.string().trim().max(30).parse(data.code).toUpperCase();
+            if (!code) run("DELETE FROM test_coupons WHERE student=?", u.id);
+            else {
+              allow(coupons.has(code));
+              run("INSERT OR REPLACE INTO test_coupons VALUES(?,?)", u.id, code);
+            }
+            break;
+          }
           case "checkout": {
             allow(preview && student);
-            const cart = db.prepare("SELECT sku FROM basket WHERE student=?").all(u.id) as { sku: string }[];
-            const rates = prices(db);
-            const total = cart.reduce((sum, c) => sum + rates.get(c.sku)!, 0);
-            changed(+(cart.length > 0 && total === number.parse(data.total)));
+            const { lines, total, coupon } = quote(db, u.id);
+            changed(+(lines.length > 0 && total === number.parse(data.total)));
             entity = newId();
-            run("INSERT INTO test_orders VALUES(?,?,?,?)", entity, u.id, total, now);
-            for (const { sku } of cart) run("INSERT INTO test_access VALUES(?,?,?,?)", u.id, sku, entity, rates.get(sku)!);
+            run("INSERT INTO test_orders VALUES(?,?,?,?,?)", entity, u.id, total, now, coupon);
+            for (const { sku, gel } of lines) run("INSERT INTO test_access VALUES(?,?,?,?)", u.id, sku, entity, gel);
+            run("DELETE FROM test_coupons WHERE student=?", u.id);
             run("DELETE FROM basket WHERE student=?", u.id);
             break;
           }

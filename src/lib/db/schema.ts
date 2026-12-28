@@ -702,8 +702,13 @@ CREATE TABLE leads(id TEXT PRIMARY KEY,contact TEXT NOT NULL,interest TEXT NOT N
 CREATE INDEX pipeline ON leads(stage,created DESC);
 CREATE TABLE academy_prices(sku TEXT PRIMARY KEY,gel INTEGER NOT NULL CHECK(gel BETWEEN 0 AND 100000));
 CREATE TABLE basket(student TEXT REFERENCES users ON DELETE CASCADE,sku TEXT NOT NULL,PRIMARY KEY(student,sku));
-CREATE TABLE test_orders(id TEXT PRIMARY KEY,student TEXT REFERENCES users ON DELETE CASCADE,total INTEGER NOT NULL,created INTEGER NOT NULL);
+CREATE TABLE test_coupons(student TEXT PRIMARY KEY REFERENCES users ON DELETE CASCADE,code TEXT NOT NULL);
+CREATE TABLE test_orders(id TEXT PRIMARY KEY,student TEXT REFERENCES users ON DELETE CASCADE,total INTEGER NOT NULL,created INTEGER NOT NULL,coupon TEXT);
 CREATE TABLE test_access(student TEXT REFERENCES users ON DELETE CASCADE,sku TEXT NOT NULL,order_id TEXT REFERENCES test_orders ON DELETE CASCADE,gel INTEGER NOT NULL,PRIMARY KEY(student,sku));
+CREATE TABLE invoices(id TEXT PRIMARY KEY,course TEXT NOT NULL,student TEXT NOT NULL,amount INTEGER NOT NULL CHECK(amount>0),created INTEGER NOT NULL,voided INTEGER,FOREIGN KEY(course,student) REFERENCES enrollments);
+CREATE INDEX student_invoices ON invoices(student,created DESC);
+CREATE TABLE payments(id TEXT PRIMARY KEY,invoice TEXT NOT NULL REFERENCES invoices,amount INTEGER NOT NULL CHECK(amount>0),created INTEGER NOT NULL,voided INTEGER);
+CREATE INDEX invoice_payments ON payments(invoice,voided);
 CREATE TABLE completions(code TEXT PRIMARY KEY,course TEXT,student TEXT,title TEXT NOT NULL,created INTEGER NOT NULL,UNIQUE(course,student),FOREIGN KEY(course,student) REFERENCES enrollments ON DELETE CASCADE);
 CREATE TABLE announcements(id TEXT PRIMARY KEY,course TEXT REFERENCES courses,body TEXT NOT NULL,created INTEGER NOT NULL);
 CREATE INDEX announcements_by_course ON announcements(course,created DESC);
