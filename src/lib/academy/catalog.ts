@@ -1,14 +1,7 @@
 import { l } from "@/lib/labs/localized";
 import type { Subject } from "@/lib/domain/catalog";
 import type { Locale } from "@/lib/i18n/config";
-export const images = [
-  "1455390582262-044cdead277a",
-  "1460925895917-afdab827c52f",
-  "1516321318423-f06f85e504b3",
-  "1552664730-d307ca884978",
-  "1497366754035-f200968a6e72",
-].map((name) => "/academy/" + name + ".jpg");
-const samples: [string, Subject, string, string, string, string, number, number, number, number][] = [
+const samples: [string, Subject, string, string, string, string, number, number, number][] = [
   [
     "english",
     "english",
@@ -18,7 +11,6 @@ const samples: [string, Subject, string, string, string, string, number, number,
     "მოგზაურობის დაგეგმვა|გზის კითხვა|ხმოვანი დღიურის შექმნა",
     8,
     180,
-    0,
     0,
   ],
   [
@@ -31,7 +23,6 @@ const samples: [string, Subject, string, string, string, string, number, number,
     6,
     210,
     1,
-    3,
   ],
   [
     "ielts",
@@ -43,7 +34,6 @@ const samples: [string, Subject, string, string, string, string, number, number,
     10,
     320,
     2,
-    0,
   ],
   [
     "accounts",
@@ -55,7 +45,6 @@ const samples: [string, Subject, string, string, string, string, number, number,
     8,
     260,
     0,
-    1,
   ],
   [
     "hr",
@@ -67,7 +56,6 @@ const samples: [string, Subject, string, string, string, string, number, number,
     5,
     190,
     1,
-    3,
   ],
   [
     "pm",
@@ -79,7 +67,6 @@ const samples: [string, Subject, string, string, string, string, number, number,
     6,
     280,
     1,
-    4,
   ],
   [
     "office",
@@ -91,7 +78,6 @@ const samples: [string, Subject, string, string, string, string, number, number,
     4,
     120,
     0,
-    1,
   ],
   [
     "ai",
@@ -103,7 +89,6 @@ const samples: [string, Subject, string, string, string, string, number, number,
     5,
     210,
     1,
-    2,
   ],
   [
     "web",
@@ -115,7 +100,6 @@ const samples: [string, Subject, string, string, string, string, number, number,
     10,
     340,
     0,
-    2,
   ],
   [
     "design",
@@ -126,7 +110,6 @@ const samples: [string, Subject, string, string, string, string, number, number,
     "შრიფტის შერჩევა|ფერების შეხამება|პლაკატის შექმნა",
     6,
     200,
-    0,
     0,
   ],
   [
@@ -139,7 +122,6 @@ const samples: [string, Subject, string, string, string, string, number, number,
     6,
     230,
     1,
-    1,
   ],
   [
     "startup",
@@ -151,7 +133,6 @@ const samples: [string, Subject, string, string, string, string, number, number,
     8,
     240,
     0,
-    4,
   ],
   [
     "speech",
@@ -163,7 +144,6 @@ const samples: [string, Subject, string, string, string, string, number, number,
     4,
     140,
     0,
-    3,
   ],
   [
     "career",
@@ -175,7 +155,6 @@ const samples: [string, Subject, string, string, string, string, number, number,
     4,
     110,
     0,
-    4,
   ],
 ];
 export const packages = [
@@ -202,7 +181,7 @@ export const packages = [
   },
 ];
 export function examples(locale: Locale) {
-  return samples.map(([id, subject, en, ka, a, b, weeks, gel, level, image], i) => ({
+  return samples.map(([id, subject, en, ka, a, b, weeks, gel, level], i) => ({
     id,
     subject,
     title: l(en, ka)[locale],
@@ -210,10 +189,22 @@ export function examples(locale: Locale) {
     weeks,
     gel,
     level,
-    image,
+    image: "/academy/v2/courses/" + id + ".avif",
     format: i % 2,
     time: i % 2 ? 2 : i % 3 === 0 ? 1 : 0,
     goal: ["ielts", "career"].includes(id) ? 2 : ["english", "office", "web", "design", "speech"].includes(id) ? 0 : 1,
-    career: ["pm", "web", "ai"].includes(id) ? 2 : ["accounts", "hr", "marketing", "startup", "office"].includes(id) ? 1 : 0,
+    career: ["pm", "web", "ai"].includes(id)
+      ? 2
+      : ["accounts", "hr", "marketing", "startup", "office"].includes(id)
+        ? 1
+        : 0,
   }));
+}
+
+export const areas = ["code", "languages", "business", "design"] as const;
+export function areaOf(id: string) {
+  if (["pm", "ai", "web", "office"].includes(id)) return "code";
+  if (["english", "business", "ielts", "speech"].includes(id)) return "languages";
+  if (["design", "marketing"].includes(id)) return "design";
+  return "business";
 }

@@ -1,16 +1,30 @@
 import Link from "next/link";
 import Image from "next/image";
 import { ArrowUpRight } from "lucide-react";
-import { images } from "@/lib/academy/catalog";
-export function Tile({ href, photo, title, caption }: { href: string; photo: number; title: string; caption: string }) {
+
+export function Tile({
+  href,
+  photo,
+  title,
+  caption,
+  eager,
+}: {
+  href: string;
+  photo: string;
+  title: string;
+  caption: string;
+  eager: boolean;
+}) {
   return (
-    <Link prefetch={false} className="group block" href={href}>
-      <div className="aspect-[1.95] overflow-hidden rounded-md">
+    <Link prefetch={false} className="group block ac-course" href={href}>
+      <div className="aspect-[1.95] bg-muted overflow-hidden rounded-md">
         <Image
-          src={images[photo]}
-          width={650}
-          height={340}
-          sizes="(max-width:700px) 94vw, 380px"
+          src={photo}
+          loading={eager ? "eager" : "lazy"}
+          unoptimized
+          width={760}
+          height={450}
+
           alt=""
           className="h-full w-full object-cover motion-safe:transition-transform group-hover:scale-105"
         />
