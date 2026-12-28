@@ -299,16 +299,29 @@
 .ac-books {
   top: 34%;
   transform: translateZ(10px);
-  animation: ac-float 7s ease-in-out infinite;
+  animation: ac-stack 6.5s ease-in-out infinite;
 }
 .ac-cap {
   top: -2%;
   transform: translateZ(40px);
-  animation: ac-float 5.5s ease-in-out infinite reverse;
+  animation: ac-float 5s ease-in-out infinite;
 }
 @keyframes ac-float {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 40px) rotate(-1deg);
+  }
   50% {
-    translate: 0 -3.6%;
+    transform: translate3d(0, -4.6%, 40px) rotate(1.2deg);
+  }
+}
+@keyframes ac-stack {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 10px);
+  }
+  50% {
+    transform: translate3d(0, 2.2%, 10px) rotate(-1deg);
   }
 }
 .ac-dots {
@@ -419,22 +432,6 @@
   border: 1px solid #ffffff2b;
   width: 38px;
   height: 38px;
-}
-.ac-scene.mode-idle .ac-stage {
-  transform: none;
-  transform-style: flat;
-}
-.ac-scene.mode-idle :is(.ac-cap, .ac-books, .ac-cube) {
-  animation: none;
-}
-.ac-scene.mode-idle .ac-cap {
-  transform: scale(1.044);
-}
-.ac-scene.mode-idle .ac-books {
-  transform: scale(1.011);
-}
-.ac-scene:is(.asleep, .mode-paused) * {
-  animation-play-state: paused;
 }
 .ac-areas,
 .ac-split {
@@ -1079,4 +1076,117 @@ html:lang(ka) .academy {
   .ac-scene .ac-stage {
     transform: none !important;
   }
+}
+
+/* Shared motion always uses transform and opacity. Keep text and controls stationary. */
+.ac-control-only .ac-motion {
+  position: fixed;
+  z-index: 4;
+  right: 12px;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 12px);
+  background: #14151bee;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ac-header:after {
+    content: "";
+    position: absolute;
+    pointer-events: none;
+    bottom: -1px;
+    left: 0;
+    width: 25%;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, #ff3d4eaa, transparent);
+    animation: ac-trace 11s ease-in-out infinite;
+  }
+  .ac-brand path:first-child {
+    animation: ac-mark 5s ease-in-out infinite;
+  }
+  .ac-brand path:last-child {
+    animation: ac-mark 5s ease-in-out infinite reverse;
+    animation-delay: -2.5s;
+  }
+  .ac-bead {
+    animation: ac-bead 7s ease-in-out infinite;
+  }
+  .ac-spark {
+    animation: ac-star 4s ease-in-out infinite;
+  }
+  .ac-small {
+    animation-delay: -2s;
+  }
+  .ac-area img {
+    animation: ac-icon 7.2s ease-in-out infinite;
+  }
+  .ac-area:nth-child(2) img {
+    animation-delay: -5.4s;
+  }
+  .ac-area:nth-child(3) img {
+    animation-delay: -3.6s;
+  }
+  .ac-area:nth-child(4) img {
+    animation-delay: -1.8s;
+  }
+  .ac-labs svg:first-child {
+    animation: ac-pulse 5s ease-in-out infinite;
+  }
+  .ac-labs a:nth-child(even) svg:first-child {
+    animation-delay: -2.5s;
+  }
+}
+@keyframes ac-icon {
+  0%,
+  55%,
+  100% {
+    translate: 0;
+    rotate: 0deg;
+  }
+  25% {
+    translate: 0 -6px;
+    rotate: 5deg;
+  }
+}
+@keyframes ac-bead {
+  50% {
+    transform: translate3d(-6px, -11px, 54px);
+  }
+}
+@keyframes ac-star {
+  50% {
+    transform: scale(0.58) rotate(45deg);
+    opacity: 0.45;
+  }
+}
+@keyframes ac-mark {
+  0%,
+  50%,
+  100% {
+    transform: translateY(0);
+  }
+  25% {
+    transform: translateY(-2px);
+  }
+  75% {
+    transform: translateY(1px);
+  }
+}
+@keyframes ac-trace {
+  0% {
+    transform: translateX(-105%);
+  }
+  100% {
+    transform: translateX(405%);
+  }
+}
+@keyframes ac-pulse {
+  50% {
+    opacity: 0.6;
+  }
+}
+.academy:has(.ac-motion[data-paused="true"]) *,
+.academy:has(.ac-motion[data-paused="true"]) .ac-header:after,
+.academy.ac-hidden *,
+.academy.ac-hidden .ac-header:after,
+.academy .ac-offscreen *,
+.academy .ac-offscreen:after {
+  animation-play-state: paused !important;
 }

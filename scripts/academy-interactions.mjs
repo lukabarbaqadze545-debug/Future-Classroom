@@ -18,6 +18,10 @@ try {
     await page.goto("/");
     await page.evaluate(() => document.fonts.ready);
     await page.locator(".ac-cap").evaluate((img) => img.decode());
+    const position = () => page.locator(".ac-cap").evaluate((el) => getComputedStyle(el).transform);
+    const start = await position();
+    await page.waitForTimeout(200);
+    assert.notEqual(await position(), start, "cap moves without input");
     assert.ok(await page.locator(".ac-class").isVisible());
     assert.equal(await page.locator(".ac-area").count(), 4);
     assert.ok(
@@ -29,10 +33,16 @@ try {
       String(width),
     );
   }
-  await page.mouse.move(890, 340);
-  await page.locator(".mode-playing").waitFor();
+
   await page.locator(".ac-motion").click();
   assert.equal(await page.locator(".ac-cap").evaluate((e) => getComputedStyle(e).animationPlayState), "paused");
+  assert.equal(
+    await page
+      .locator(".ac-area img")
+      .first()
+      .evaluate((e) => getComputedStyle(e).animationPlayState),
+    "paused",
+  );
   await page.locator(".ac-motion").click();
   await page.mouse.move(910, 345);
   assert.ok(await page.locator(".ac-scene").evaluate((el) => el.style.getPropertyValue("--rx")));

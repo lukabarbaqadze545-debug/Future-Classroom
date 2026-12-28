@@ -328,6 +328,7 @@ export default async function Academy({
           </div>
         </div>
       </header>
+      {!home && <Scene pause={a.pause} play={a.play} />}
       <main id="main" className={"ac-wrap" + (home ? "" : " ac-inner")}>
         {!home && !id && (
           <div className="ac-between">

@@ -37,4 +37,4 @@ Unsplash image identifiers are listed below for attribution and licensing review
 
 [Desktop homepage](academy/home-motion.jpg) · [Mobile homepage](academy/phone-motion.jpg) · [Catalog](academy/course-motion.jpg)
 
-On touch devices, tap the play button to start motion. On desktop, moving the pointer starts the animation. The controls are hidden for visitors who prefer reduced motion. The course finder is keyboard accessible and does not require sign-in.
+Motion starts automatically on desktop and mobile. Moving a pointer adds perspective. The pause button stores only an on/off preference on this browser. The controls are hidden for visitors who prefer reduced motion. The course finder is keyboard accessible and does not require sign-in.

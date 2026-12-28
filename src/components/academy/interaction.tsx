@@ -3,32 +3,52 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowLeft, ArrowRight, Compass, Pause, Play, X } from "lucide-react";
 import Link from "next/link";
 
-export function Scene({ children, pause, play }: { children: ReactNode; pause: string; play: string }) {
+/** Native CSS animations keep running without a JS frame loop.
+ * Only the motion preference is saved. Reduced motion overrides it in CSS.
+ */
+export function Scene({ children, pause, play }: { children?: ReactNode; pause: string; play: string }) {
   const root = useRef<HTMLDivElement>(null);
-  // Touch devices start with a still composition. Desktop motion starts with pointer activity.
-  const [mode, setMode] = useState<"idle" | "playing" | "paused">("idle");
-  const paused = mode !== "playing";
+  const [paused, setPaused] = useState(false);
   useEffect(() => {
-    const node = root.current!;
-    function activate(event: PointerEvent) {
-      if (event.pointerType !== "mouse" || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-      setMode((value) => (value === "idle" ? "playing" : value));
-      window.removeEventListener("pointermove", activate);
+    const scene = root.current!;
+    const page = scene.closest(".academy")!;
+    const restore = requestAnimationFrame(() => {
+      try {
+        if (localStorage.getItem("fc-motion") === "off") setPaused(true);
+      } catch {
+        /* Storage can be disabled. */
+      }
+    });
+    const observer = new IntersectionObserver((entries) => {
+      for (const entry of entries) entry.target.classList.toggle("ac-offscreen", !entry.isIntersecting);
+    });
+    const elements = page.querySelectorAll(".ac-stage,.ac-choices,.ac-header,.ac-footer,.ac-split");
+    elements.forEach((node) => observer.observe(node));
+    function visibility() {
+      page.classList.toggle("ac-hidden", document.hidden);
     }
-    window.addEventListener("pointermove", activate, { passive: true });
-    const observer = new IntersectionObserver(([entry]) => node.classList.toggle("asleep", !entry.isIntersecting));
-    observer.observe(node);
+    visibility();
+    document.addEventListener("visibilitychange", visibility);
     return () => {
+      cancelAnimationFrame(restore);
+      document.removeEventListener("visibilitychange", visibility);
       observer.disconnect();
-      window.removeEventListener("pointermove", activate);
     };
   }, []);
+  function toggle() {
+    setPaused(!paused);
+    try {
+      localStorage.setItem("fc-motion", paused ? "on" : "off");
+    } catch {
+      /* Per-page pause still works. */
+    }
+  }
   return (
     <div
-      className={"ac-scene mode-" + mode}
       ref={root}
+      className={children ? "ac-scene" : "ac-control-only"}
       onPointerMove={(e) => {
-        if (mode === "paused" || e.pointerType !== "mouse" || matchMedia("(prefers-reduced-motion: reduce)").matches)
+        if (!children || paused || e.pointerType !== "mouse" || matchMedia("(prefers-reduced-motion: reduce)").matches)
           return;
         const el = e.currentTarget,
           box = el.getBoundingClientRect();
@@ -45,8 +65,9 @@ export function Scene({ children, pause, play }: { children: ReactNode; pause: s
         type="button"
         aria-label={paused ? play : pause}
         title={paused ? play : pause}
+        data-paused={paused}
         className="ac-motion"
-        onClick={() => setMode(paused ? "playing" : "paused")}
+        onClick={toggle}
       >
         {paused ? <Play size={15} /> : <Pause size={15} />}
       </button>
