@@ -13,6 +13,7 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  images: { qualities: [60,75], minimumCacheTTL: 86400 },
   async rewrites() {
     if (!process.env.VERCEL) return [];
     const origin = process.env.ACADEMY_ORIGIN;
@@ -31,6 +32,7 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },
+      {source:"/api/:path*",headers:[{key:"Cache-Control",value:"private, no-store"}]},
       // The Pyodide files only change with the package version.
       { source: "/pyodide/:file", headers: [{ key: "Cache-Control", value: "public, max-age=604800, immutable" }] },
     ];

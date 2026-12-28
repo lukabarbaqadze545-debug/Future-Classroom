@@ -4,7 +4,7 @@
  */
 import fs from "node:fs";
 import path from "node:path";
-import { databasePath, openDatabase } from "../src/lib/db";
+import { bindSchool, databasePath, openDatabase } from "../src/lib/db";
 import { seedDemoSchool } from "../src/lib/db/seed";
 import { syncBuiltInContent } from "../src/lib/db/builtin";
 
@@ -14,7 +14,10 @@ for (const target of [file, `${file}-wal`, `${file}-shm`]) fs.rmSync(target, { f
 fs.rmSync(uploads, { recursive: true, force: true });
 
 const db = openDatabase(file);
-if (!process.argv.includes("--empty")) seedDemoSchool(db);
+if (!process.argv.includes("--empty")) {
+  bindSchool(db, process.env.ACADEMY_ID || "default", true);
+  seedDemoSchool(db);
+}
 // Built-in lessons ship with the platform, with or without demo data.
 syncBuiltInContent(db);
 db.close();

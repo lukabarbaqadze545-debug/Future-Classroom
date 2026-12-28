@@ -107,7 +107,7 @@ export default async function HomePage() {
         </section>
 
         {/* What it contains, counted */}
-        <section aria-label={dict.meta.title} className="fc-reveal mt-6">
+        <section aria-label={dict.meta.title} className="mt-6">
           <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-line bg-line shadow-[var(--shadow-card)] lg:grid-cols-4">
             {stats.map((stat) => (
               <div key={stat.label} className="bg-surface px-6 py-6">
@@ -122,11 +122,11 @@ export default async function HomePage() {
 
         {/* Flow */}
         <section className="py-14">
-          <h2 className="fc-reveal text-2xl font-semibold tracking-tight">{l.flowTitle}</h2>
+          <h2 className="text-2xl font-semibold tracking-tight">{l.flowTitle}</h2>
           <ol className="relative mt-8 grid gap-4 md:grid-cols-5">
             <span aria-hidden className="absolute top-5 right-[10%] left-[10%] hidden h-px bg-linear-to-r from-transparent via-line-strong to-transparent md:block" />
             {l.flow.map((step, i) => (
-              <li key={step.title} className="fc-reveal relative">
+              <li key={step.title} className="relative">
                 <span className="relative z-10 flex size-10 items-center justify-center rounded-full border border-brand/25 bg-surface text-sm font-semibold text-brand shadow-[var(--shadow-card)]">{i + 1}</span>
                 <p className="mt-4 font-semibold text-ink">{step.title}</p>
                 <p className="mt-1 text-sm text-ink-muted">{step.text}</p>
@@ -137,14 +137,14 @@ export default async function HomePage() {
 
         {/* Principles */}
         <section aria-labelledby="principles" className="py-6">
-          <h2 id="principles" className="fc-reveal text-2xl font-semibold tracking-tight">
+          <h2 id="principles" className="text-2xl font-semibold tracking-tight">
             {l.principlesTitle}
           </h2>
           <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
             {l.principles.map((p, i) => {
               const Icon = PRINCIPLE_ICONS[i % PRINCIPLE_ICONS.length];
               return (
-                <div key={p.title} className="fc-reveal fc-spotlight fc-lift rounded-2xl border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
+                <div key={p.title} className="fc-spotlight fc-lift rounded-2xl border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
                   <span className="flex size-10 items-center justify-center rounded-xl bg-brand-soft text-brand">
                     <Icon aria-hidden className="size-5" />
                   </span>
@@ -159,10 +159,10 @@ export default async function HomePage() {
         {/* Audiences + demo */}
         <section className="grid gap-6 py-14 lg:grid-cols-[1.2fr_1fr]">
           <div>
-            <h2 className="fc-reveal text-2xl font-semibold tracking-tight">{l.audiencesTitle}</h2>
+            <h2 className="text-2xl font-semibold tracking-tight">{l.audiencesTitle}</h2>
             <div className="mt-6 space-y-4">
               {l.audiences.map((a) => (
-                <div key={a.title} className="fc-reveal fc-spotlight fc-lift flex gap-4 rounded-2xl border border-line bg-surface p-5">
+                <div key={a.title} className="fc-spotlight fc-lift flex gap-4 rounded-2xl border border-line bg-surface p-5">
                   <BookOpenCheck aria-hidden className="mt-0.5 size-5 shrink-0 text-brand" />
                   <div>
                     <h3 className="font-semibold">{a.title}</h3>
@@ -173,7 +173,7 @@ export default async function HomePage() {
             </div>
           </div>
           {demoModeEnabled() && !openAccess ? (
-            <div className="fc-reveal rounded-3xl border border-brand/20 bg-brand-soft/50 p-6 sm:p-8">
+            <div className="rounded-3xl border border-brand/20 bg-brand-soft/50 p-6 sm:p-8">
               <h2 className="text-xl font-semibold">{l.demoTitle}</h2>
               <p className="mt-1 text-sm text-ink-muted">{l.demoText}</p>
               <DemoLoginButtons className="mt-5" />
@@ -189,13 +189,13 @@ export default async function HomePage() {
 
         {/* Laboratories */}
         <section aria-labelledby="labs" className="py-6">
-          <h2 id="labs" className="fc-reveal text-2xl font-semibold tracking-tight">
+          <h2 id="labs" className="text-2xl font-semibold tracking-tight">
             {l.labsTitle}
           </h2>
-          <p className="fc-reveal mt-1.5 text-ink-muted">{l.labsText}</p>
+          <p className="mt-1.5 text-ink-muted">{l.labsText}</p>
           <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {LAB_IDS.map((id) => (
-              <Link key={id} href={LAB_ROUTES[id]} className="fc-reveal fc-spotlight fc-lift flex gap-4 rounded-2xl border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
+              <Link key={id} href={LAB_ROUTES[id]} className="fc-spotlight fc-lift flex gap-4 rounded-2xl border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
                 <LabIcon lab={id} />
                 <span className="min-w-0">
                   <span className="flex items-center gap-2">

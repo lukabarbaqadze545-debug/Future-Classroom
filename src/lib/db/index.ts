@@ -52,6 +52,11 @@ export function openDatabase(file: string): DB {
  * on an empty database, seeds the demo school (see `seedDemoEnabled`).
  */
 export function bindSchool(db:DB, organization:string, preview:boolean) {
+  if(!db.prepare("SELECT 1 FROM academy_identity").get()){
+    if(db.prepare("SELECT 1 FROM users WHERE id!='system-content' LIMIT 1").get() && preview)throw new Error("Use a new, isolated preview database");
+    // No session issued before the initial organization binding may survive an upgrade.
+    db.prepare("DELETE FROM auth_sessions").run();
+  }
   db.prepare("INSERT OR IGNORE INTO academy_identity VALUES(1,?,?)").run(organization,Number(preview));
   if (!db.prepare("SELECT 1 FROM academy_identity WHERE organization=? AND preview=?").get(organization,Number(preview))) {
     throw new Error("Wrong organization or preview database");

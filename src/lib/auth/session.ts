@@ -6,7 +6,7 @@ import { getDb, now } from "@/lib/db";
 import { hashToken, newToken } from "@/lib/domain/ids";
 import type { Role } from "@/lib/domain/catalog";
 import { ApiError } from "@/lib/http/errors";
-import { openAccessEnabled } from "@/lib/config";
+import { openAccessEnabled,previewEnabled } from "@/lib/config";
 
 export const AUTH_COOKIE = "fc_auth";
 /** Open access: which demo view the visitor chose ("teacher" or "student"); nothing is stored on the server. */
@@ -28,7 +28,7 @@ export interface CurrentUser {
 
 /** Whether cookies should carry the Secure flag for this request. */
 export async function shouldUseSecureCookies(): Promise<boolean> {
-  if ((process.env.NODE_ENV === "production" && process.env.ACADEMY_PREVIEW !== "true") || process.env.COOKIE_SECURE === "true") return true;
+  if ((process.env.NODE_ENV === "production" && !previewEnabled()) || process.env.COOKIE_SECURE === "true") return true;
   if (process.env.COOKIE_SECURE === "false") return false;
   const h = await headers();
   return h.get("x-forwarded-proto") === "https";

@@ -23,10 +23,11 @@ export function syncBuiltInBooks(db: DB): number {
   for (const book of BUILT_IN_BOOKS) {
     const materialId = `book-${book.key}`;
     if (db.prepare("SELECT 1 FROM library_resources WHERE id = ? UNION SELECT 1 FROM materials WHERE id = ?").get(book.id, materialId)) continue;
-    const source = path.join(booksDir(), book.file);
+    // The fixed book folder is traced explicitly by next.config.ts.
+    const source = path.join(/*turbopackIgnore: true*/ booksDir(), book.file);
     const textFile = source.replace(/\.docx$/i, ".md");
-    if (!fs.existsSync(source) || !fs.existsSync(textFile)) continue;
-    const bytes = fs.readFileSync(source);
+    if (!fs.existsSync(/*turbopackIgnore: true*/ source) || !fs.existsSync(textFile)) continue;
+    const bytes = fs.readFileSync(/*turbopackIgnore: true*/ source);
     const text = fs.readFileSync(textFile, "utf-8");
     const resource = resourceSchema.parse(book.resource);
     const owner = ensureSystemUser(db);

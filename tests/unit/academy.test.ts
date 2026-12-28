@@ -89,3 +89,26 @@ it("restricts pipeline updates and records the actor", () => {
   mutate(db, a, update);
   expect(db.prepare("SELECT staff,stage FROM leads").get()).toEqual({ staff: a.id, stage: 3 });
 });
+it("keeps job tracking private and limits publication to administrators", () => {
+  const request = { action: "vacancy", title: "Internship", description: "Portfolio review" };
+  expect(() => mutate(db, t, request)).toThrow();
+  mutate(db, a, request);
+  const job = db.prepare("SELECT id FROM vacancies").get() as { id: string };
+  mutate(db, s, { action: "track", ...job });
+  expect(() => mutate(db, b, { action: "progress", state: 2, ...job })).toThrow();
+  mutate(db, s, { action: "progress", state: 2, ...job });
+  mutate(db, a, { action: "closeJob", ...job });
+  expect(() => mutate(db, b, { action: "track", ...job })).toThrow();
+  expect(db.prepare("SELECT student,state FROM applications").all()).toEqual([{ student: s.id, state: 2 }]);
+});
+it("accepts only admin-confirmed, non-preview completion records for enrolled learners", () => {
+  mutate(db, t, { action: "course", title: "Workshop", description: "Practice", subject: "research", capacity: 3 });
+  const { id } = db.prepare("SELECT id FROM courses").get() as { id: string };
+  const mark = { action: "complete", id, student: s.id };
+  expect(() => mutate(db, a, mark, false)).toThrow();
+  db.prepare("INSERT INTO enrollments VALUES(?,?,?)").run(id, s.id, 1);
+  expect(() => mutate(db, a, mark, true)).toThrow();
+  expect(() => mutate(db, t, mark, false)).toThrow();
+  mutate(db, a, mark, false);
+  expect(db.prepare("SELECT length(code) n,title FROM completions").get()).toEqual({ n: 28, title: "Workshop" });
+});

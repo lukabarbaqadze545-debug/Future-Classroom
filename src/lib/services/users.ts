@@ -1,4 +1,6 @@
 import "server-only";
+import {previewEnabled} from "@/lib/config";
+import {DEMO_PASSWORD} from "@/lib/db/seed";
 import { getDb, now } from "@/lib/db";
 import { hashPassword, verifyPassword } from "@/lib/auth/password";
 import { newId } from "@/lib/domain/ids";
@@ -47,8 +49,9 @@ export function registerStudent(name: string, password: string): UserRecord {
 }
 
 export function authenticate(username: string, password: string): UserRecord | null {
+  if (!previewEnabled() && password===DEMO_PASSWORD)return null;
   const row = getDb()
-    .prepare("SELECT id, role, username, display_name AS displayName, password_hash AS hash FROM users WHERE username = ?")
+    .prepare("SELECT id, role, username, display_name AS displayName, password_hash AS hash FROM users WHERE username = ? AND supabase_id IS NULL")
     .get(normalizeSignInName(username)) as (UserRecord & { hash: string }) | undefined;
   if (!row || !verifyPassword(password, row.hash)) return null;
   return { id: row.id, role: row.role, username: row.username, displayName: row.displayName };

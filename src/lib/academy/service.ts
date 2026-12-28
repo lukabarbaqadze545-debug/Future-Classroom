@@ -18,6 +18,12 @@ export type Course = {
   description: string;
   owner: string;
   capacity: number;
+  level: number;
+  format: number;
+  time: number;
+  goal: number;
+  career: number;
+  weeks: number;
   used: number;
   published: number;
   subject: (typeof SUBJECTS)[number];
@@ -73,6 +79,64 @@ export function mutate(db: DB, u: CurrentUser | null, data: Record<string, unkno
         const manages = (course: string) =>
           !student && has("SELECT 1 FROM courses WHERE id=? AND (owner=? OR ?)", course, u.id, +admin);
         switch (action) {
+          case "complete": {
+            allow(admin && !preview);
+            const sid = short.parse(data.student);
+            changed(
+              run(
+                "INSERT OR IGNORE INTO completions SELECT ?,c.id,e.student,c.title,? FROM courses c JOIN enrollments e ON c.id=e.course WHERE e.student=? AND c.id=?",
+                newId(28),
+                now,
+                sid,
+                id,
+              ),
+            );
+            break;
+          }
+          case "announce":
+            allow(manages(id));
+            run("INSERT INTO announcements VALUES(?,?,?,?)", newId(), id, text.parse(data.body), now);
+            break;
+          case "vacancy":
+            allow(admin);
+            entity = newId();
+            run(
+              "INSERT INTO vacancies(id,title,description) VALUES(?,?,?)",
+              entity,
+              short.parse(data.title),
+              text.parse(data.description),
+            );
+            break;
+          case "closeJob":
+            allow(admin);
+            changed(run("UPDATE vacancies SET active=0 WHERE id=?", id));
+            break;
+          case "track":
+            allow(student);
+            changed(
+              run("INSERT OR IGNORE INTO applications(student,vacancy) SELECT ?,id FROM vacancies WHERE id=? AND active=1", u.id, id),
+            );
+            break;
+          case "progress":
+            allow(student);
+            changed(run("UPDATE applications SET state=? WHERE student=? AND vacancy=?", number.max(4).parse(data.state), u.id, id));
+            break;
+          case "forget":
+            allow(student);
+            changed(run("DELETE FROM applications WHERE student=? AND vacancy=?", u.id, id));
+            break;
+          case "erase":
+            allow(admin);
+            changed(run("DELETE FROM leads WHERE id=?", id));
+            break;
+          case "withdraw":
+            entity = u.id;
+            changed(run("DELETE FROM mentor_requests WHERE user_id=? AND state!='approved'", u.id));
+            break;
+          case "unlist":
+            entity = u.id;
+            changed(run("UPDATE mentor_requests SET listed=0 WHERE user_id=?", u.id));
+            break;
           case "mentor": {
             allow(
               student && !openAccessEnabled() && has("SELECT 1 FROM users WHERE id=? AND supabase_id IS NOT NULL AND email<>''", u.id),
@@ -104,7 +168,12 @@ export function mutate(db: DB, u: CurrentUser | null, data: Record<string, unkno
               ),
             );
             if (action === "approve") {
-              changed(run("UPDATE users SET role='teacher' WHERE id=? AND role='student' AND supabase_id IS NOT NULL", id));
+              changed(
+                run(
+                  "UPDATE users SET role='teacher',password_hash='!',must_change_password=0 WHERE id=? AND role='student' AND supabase_id IS NOT NULL",
+                  id,
+                ),
+              );
               run("DELETE FROM auth_sessions WHERE user_id=?", id);
             }
             break;
@@ -119,15 +188,29 @@ export function mutate(db: DB, u: CurrentUser | null, data: Record<string, unkno
               text.parse(data.description),
               z.enum(SUBJECTS).parse(data.subject),
               number.min(1).max(500).parse(data.capacity),
+              number.max(2).parse(data.level ?? 0),
+              number.max(1).parse(data.format ?? 0),
+              number.max(2).parse(data.time ?? 0),
+              number.max(2).parse(data.goal ?? 0),
+              number.max(2).parse(data.career ?? 0),
+              number
+                .min(1)
+                .max(104)
+                .parse(data.weeks ?? 1),
             ] as const;
             if (id === "new") {
               entity = newId();
-              run("INSERT INTO courses(id,owner,title,description,subject,capacity) VALUES(?,?,?,?,?,?)", entity, u.id, ...values);
+              run(
+                "INSERT INTO courses(id,owner,title,description,subject,capacity,level,format,time,goal,career,weeks) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
+                entity,
+                u.id,
+                ...values,
+              );
             } else {
               allow(manages(id));
               changed(
                 run(
-                  "UPDATE courses SET title=?,description=?,subject=?,capacity=?,published=0 WHERE id=? AND (SELECT count(*) FROM enrollments WHERE course=?)<=?",
+                  "UPDATE courses SET title=?,description=?,subject=?,capacity=?,level=?,format=?,time=?,goal=?,career=?,weeks=?,published=0 WHERE id=? AND (SELECT count(*) FROM enrollments WHERE course=?)<=?",
                   ...values,
                   id,
                   id,

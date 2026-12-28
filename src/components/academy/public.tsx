@@ -6,7 +6,8 @@ import { getCurrentUser } from "@/lib/auth/session";
 import { openAccessEnabled, previewEnabled, selfRegistrationEnabled } from "@/lib/config";
 import { Logo } from "@/components/layout/logo";
 import { Lang } from "./lang";
-import { Action, Tile } from "./ui";
+import { Action } from "./ui";
+import { Verify } from "./verify";
 import Catalog from "./catalog";
 import { rows, prices } from "@/lib/academy/service";
 import { packages } from "@/lib/academy/catalog";
@@ -43,10 +44,12 @@ export default async function Academy({ section, id, q = {} }: { section: string
                 <h1 className="mt-6">{a.headline}</h1>
                 <p className="mt-6 max-w-lg text-lg">{a.lead}</p>
                 <div className="mt-8 flex flex-wrap gap-6 items-center">
-                  <Link href="/academy/catalog" className="cta">
-                    {a.explore} ↗
+                  <Link prefetch={false} href="/academy/catalog" className="cta">
+                    {a.explore}
                   </Link>
-                  <Link href="/today">{a.today} →</Link>
+                  <Link prefetch={false} href="/today">
+                    {a.today}
+                  </Link>
                 </div>
               </div>
               <Image
@@ -56,22 +59,23 @@ export default async function Academy({ section, id, q = {} }: { section: string
                 alt=""
                 sizes="(max-width:1024px) 94vw, 560px"
                 preload
+                quality={60}
                 className="w-full object-cover rounded-md lg:aspect-[1.18]"
               />
             </section>
             <div className="flex justify-between border-t border-line pt-9 items-center mb-6">
               <h2>{a.paths}</h2>
-              <Link href="/subjects">{dict.nav.subjects} →</Link>
+              <Link prefetch={false} href="/subjects">
+                {dict.nav.subjects}
+              </Link>
             </div>
             <div className="tiles">
               {(["computer_science", "english", "entrepreneurship"] as const).map((s, i) => (
-                <Tile
-                  key={s}
-                  photo={[2, 0, 1][i]}
-                  href={"/subjects/" + s}
-                  title={dict.subjects[s]}
-                  caption={SUBJECT_CATALOG.find((e) => e.id === s)!.description[locale]}
-                />
+                <Link key={s} prefetch={false} href={"/subjects/" + s} className="block border-t border-line-strong py-5">
+                  <div className="eyebrow">0{i + 1}</div>
+                  <h3 className="my-3">{dict.subjects[s]}</h3>
+                  <p>{SUBJECT_CATALOG.find((e) => e.id === s)!.description[locale]}</p>
+                </Link>
               ))}
             </div>
           </>
@@ -134,8 +138,8 @@ export default async function Academy({ section, id, q = {} }: { section: string
               </article>
             ))}
             <p>{a.verify}</p>
-            <Link className="cta" href="/workspace#mentor">
-              {a.apply} →
+            <Link prefetch={false} className="cta" href="/workspace#mentor">
+              {a.apply}
             </Link>
           </>
         );
@@ -157,8 +161,12 @@ export default async function Academy({ section, id, q = {} }: { section: string
         return (
           <>
             <p>{a.careerText}</p>
-            <Link className="cta" href="/career">
-              {a.career} →
+            {!preview && <Verify locale={locale} label={a.verifyCode} invalid={a.invalidCode} error={a.error} />}
+            <Link prefetch={false} className="block underline" href="/workspace">
+              {a.jobs}
+            </Link>
+            <Link prefetch={false} className="cta" href="/career">
+              {a.career}
             </Link>
           </>
         );
@@ -167,8 +175,8 @@ export default async function Academy({ section, id, q = {} }: { section: string
         return (
           <>
             <p className="text-xl">{section === "method" ? a.methodText : a.aboutText}</p>
-            <Link className="cta" href="/subjects">
-              {a.paths} →
+            <Link prefetch={false} className="cta" href="/subjects">
+              {a.paths}
             </Link>
           </>
         );
@@ -185,12 +193,16 @@ export default async function Academy({ section, id, q = {} }: { section: string
           <div className="flex gap-4 items-center text-sm flex-wrap">
             <Lang locale={locale} />
             {user ? (
-              <Link href="/workspace">{a.workspace}</Link>
+              <Link prefetch={false} href="/workspace">
+                {a.workspace}
+              </Link>
             ) : selfRegistrationEnabled() && !openAccessEnabled() ? (
-              <Link href="/register">{dict.meta.pages.register}</Link>
+              <Link prefetch={false} href="/register">
+                {dict.meta.pages.register}
+              </Link>
             ) : null}
-            <Link className="cta" href={preview && !user ? "/" : landing}>
-              {user ? dict.nav.dashboard : preview ? dict.nav.home : dict.nav.signIn} ↗
+            <Link prefetch={false} className="cta" href={preview && !user ? "/" : landing}>
+              {user ? dict.nav.dashboard : preview ? dict.nav.home : dict.nav.signIn}
             </Link>
           </div>
         </div>
@@ -213,9 +225,15 @@ export default async function Academy({ section, id, q = {} }: { section: string
       </main>
       <footer className="flex flex-wrap gap-6 mt-16 py-10 border-t border-line text-sm">
         <strong>FUTURE CLASSROOM</strong>
-        <Link href="/privacy">{dict.meta.pages.privacy}</Link>
-        <Link href="/join">{dict.nav.join}</Link>
-        <Link href="/academy/contact">{a.contact}</Link>
+        <Link prefetch={false} href="/privacy">
+          {dict.meta.pages.privacy}
+        </Link>
+        <Link prefetch={false} href="/join">
+          {dict.nav.join}
+        </Link>
+        <Link prefetch={false} href="/academy/contact">
+          {a.contact}
+        </Link>
       </footer>
     </div>
   );

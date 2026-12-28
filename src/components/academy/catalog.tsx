@@ -69,6 +69,12 @@ export default async function Catalog({ id, q, shop }: { id?: string; q: Record<
       <>
         <h1>{real.title}</h1>
         <p>{real.description}</p>
+        <p>
+          {levels[real.level]} · {real.weeks} {a.weeks} · {formats[real.format]} · {times[real.time]}
+        </p>
+        <p>
+          {a.goal} · {goals[real.goal]}
+        </p>
         <h2>{a.program}</h2>
         {lessons.map((l, i) => (
           <p key={i}>
@@ -102,8 +108,21 @@ export default async function Catalog({ id, q, shop }: { id?: string; q: Record<
   const courses = shop
     ? []
     : rows<Course>(courseQuery + "WHERE published=1 ORDER BY title").filter((c) => matches(c.subject, c.title));
+  const ranked = courses
+    .map((c) => ({ ...c, score: keys.filter((k) => String(c[k]) === q[k]).length }))
+    .sort((a, b) => b.score - a.score);
   const results = [
-    ...courses.map((c) => <Tile key={c.id} title={c.title} href={"/academy/catalog/" + c.id} photo={3} caption={c.description} />),
+    ...ranked.map((c) => (
+      <Tile
+        key={c.id}
+        title={c.title}
+        href={"/academy/catalog/" + c.id}
+        photo={3}
+        caption={[levels[c.level], formats[c.format], ...(keys.length ? [a.match + " " + c.score + "/" + keys.length] : [])].join(
+          " · ",
+        )}
+      />
+    )),
     ...suggested.map((c) => (
       <Tile
         key={c.id}
@@ -147,7 +166,7 @@ export default async function Catalog({ id, q, shop }: { id?: string; q: Record<
             ))}
           </select>
         </label>
-        {preview &&
+        {(preview || courses.length > 0) &&
           Object.entries(criteria).map(([key, options]) =>
             shop && key === "format" ? null : (
               <label key={key}>

@@ -213,7 +213,7 @@ export function examples(locale: Locale) {
     image,
     format: i % 2,
     time: i % 2 ? 2 : i % 3 === 0 ? 1 : 0,
-    goal: i % 3,
-    career: image === 1 || image === 4 ? 1 : image === 2 ? 2 : 0,
+    goal: ["ielts", "career"].includes(id) ? 2 : ["english", "office", "web", "design", "speech"].includes(id) ? 0 : 1,
+    career: ["pm", "web", "ai"].includes(id) ? 2 : ["accounts", "hr", "marketing", "startup", "office"].includes(id) ? 1 : 0,
   }));
 }

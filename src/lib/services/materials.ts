@@ -151,7 +151,7 @@ export async function createMaterial(input: {
   const id = input.id ?? newId();
   const storedName = `${id}.${extension}`;
   fs.mkdirSync(uploadDir(), { recursive: true });
-  fs.writeFileSync(path.join(uploadDir(), storedName), input.bytes, { mode: 0o640 });
+  fs.writeFileSync(path.join(/*turbopackIgnore: true*/ uploadDir(), storedName), input.bytes, { mode: 0o640 });
 
   let textStatus: MaterialRecord["textStatus"] = "no_text";
   let pageCount: number | null = null;

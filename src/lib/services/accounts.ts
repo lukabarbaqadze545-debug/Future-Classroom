@@ -75,7 +75,8 @@ export function setTemporaryPassword(userId: string): string {
   const password = temporaryPassword();
   const db = getDb();
   db.transaction(() => {
-    db.prepare("UPDATE users SET password_hash = ?, must_change_password = 1 WHERE id = ?").run(hashPassword(password), userId);
+    const result=db.prepare("UPDATE users SET password_hash = ?, must_change_password = 1 WHERE id = ? AND supabase_id IS NULL AND role='student'").run(hashPassword(password), userId);
+    if(!result.changes)throw new ApiError(403,"forbidden");
     db.prepare("DELETE FROM auth_sessions WHERE user_id = ?").run(userId);
   })();
   return password;

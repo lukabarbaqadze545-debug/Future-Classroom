@@ -689,7 +689,9 @@ CREATE INDEX session_expiry ON auth_sessions(expires_at);
 CREATE INDEX lesson_activity ON learning_events(user_id,kind,lesson_id,created_at);
 CREATE TABLE academy_identity(singleton INTEGER PRIMARY KEY CHECK(singleton=1), organization TEXT NOT NULL, preview INTEGER NOT NULL);
 CREATE TABLE mentor_requests(user_id TEXT PRIMARY KEY REFERENCES users ON DELETE CASCADE, first TEXT NOT NULL,last TEXT NOT NULL,phone TEXT NOT NULL,specialty TEXT NOT NULL,bio TEXT NOT NULL,listed INTEGER NOT NULL, state TEXT DEFAULT 'pending' CHECK(state IN ('pending','approved','declined')));
-CREATE TABLE courses(id TEXT PRIMARY KEY, owner TEXT NOT NULL REFERENCES users,title TEXT NOT NULL,description TEXT NOT NULL,subject TEXT NOT NULL,capacity INTEGER NOT NULL CHECK(capacity BETWEEN 1 AND 500), published INTEGER NOT NULL DEFAULT 0);
+CREATE TABLE courses(id TEXT PRIMARY KEY, owner TEXT NOT NULL REFERENCES users,title TEXT NOT NULL,description TEXT NOT NULL,subject TEXT NOT NULL,capacity INTEGER NOT NULL CHECK(capacity BETWEEN 1 AND 500),
+ level INTEGER NOT NULL, format INTEGER NOT NULL, time INTEGER NOT NULL, goal INTEGER NOT NULL, career INTEGER NOT NULL, weeks INTEGER NOT NULL,
+ published INTEGER NOT NULL DEFAULT 0);
 CREATE TABLE course_modules(course TEXT REFERENCES courses ON DELETE CASCADE,lesson TEXT REFERENCES lessons ON DELETE CASCADE,position INTEGER NOT NULL,PRIMARY KEY(course,lesson));
 CREATE TABLE enrollments(course TEXT REFERENCES courses,student TEXT REFERENCES users ON DELETE CASCADE,created INTEGER NOT NULL,PRIMARY KEY(course,student));
 CREATE INDEX my_courses ON enrollments(student,created DESC);
@@ -702,6 +704,11 @@ CREATE TABLE academy_prices(sku TEXT PRIMARY KEY,gel INTEGER NOT NULL CHECK(gel 
 CREATE TABLE basket(student TEXT REFERENCES users ON DELETE CASCADE,sku TEXT NOT NULL,PRIMARY KEY(student,sku));
 CREATE TABLE test_orders(id TEXT PRIMARY KEY,student TEXT REFERENCES users ON DELETE CASCADE,total INTEGER NOT NULL,created INTEGER NOT NULL);
 CREATE TABLE test_access(student TEXT REFERENCES users ON DELETE CASCADE,sku TEXT NOT NULL,order_id TEXT REFERENCES test_orders ON DELETE CASCADE,gel INTEGER NOT NULL,PRIMARY KEY(student,sku));
+CREATE TABLE completions(code TEXT PRIMARY KEY,course TEXT,student TEXT,title TEXT NOT NULL,created INTEGER NOT NULL,UNIQUE(course,student),FOREIGN KEY(course,student) REFERENCES enrollments ON DELETE CASCADE);
+CREATE TABLE announcements(id TEXT PRIMARY KEY,course TEXT REFERENCES courses,body TEXT NOT NULL,created INTEGER NOT NULL);
+CREATE INDEX announcements_by_course ON announcements(course,created DESC);
+CREATE TABLE vacancies(id TEXT PRIMARY KEY,title TEXT NOT NULL,description TEXT NOT NULL,active INTEGER DEFAULT 1);
+CREATE TABLE applications(student TEXT REFERENCES users ON DELETE CASCADE,vacancy TEXT REFERENCES vacancies,state INTEGER NOT NULL DEFAULT 0,PRIMARY KEY(student,vacancy));
 CREATE TABLE academy_log(id INTEGER PRIMARY KEY,actor TEXT REFERENCES users ON DELETE SET NULL,action TEXT NOT NULL,entity TEXT NOT NULL,created INTEGER NOT NULL);
 `,
   },

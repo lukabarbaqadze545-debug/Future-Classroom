@@ -1,3 +1,4 @@
+import { Reports, Opportunities, Completions } from "@/components/academy/extensions";
 import Link from "next/link";
 import { ALL_ROLES, requirePageUser } from "@/lib/auth/session";
 import { getDictionary } from "@/lib/i18n/server";
@@ -69,6 +70,22 @@ export default async function Workspace({ searchParams }: PageProps<"/workspace"
           </select>
         </label>
         <label>
+          {a.weeks}
+          <input name="weeks" type="number" min="1" max="104" required defaultValue={c?.weeks ?? 4} />
+        </label>
+        {(["level", "format", "time", "goal", "career"] as const).map((k) => (
+          <label key={k}>
+            {k === "career" ? a.field : a[k]}
+            <select name={k} defaultValue={c?.[k] ?? 0}>
+              {{ level: a.levels, format: a.formats, time: a.times, goal: a.goals, career: a.fields }[k].split(";").map((s, i) => (
+                <option key={s} value={i}>
+                  {s}
+                </option>
+              ))}
+            </select>
+          </label>
+        ))}
+        <label>
           {a.capacity}
           <input type="number" name="capacity" min={c?.used || 1} max={500} required defaultValue={c?.capacity ?? 12} />
         </label>
@@ -91,6 +108,13 @@ export default async function Workspace({ searchParams }: PageProps<"/workspace"
           "SELECT u.id,u.display_name,(SELECT count(DISTINCT v.lesson_id) FROM learning_events v JOIN course_modules m ON v.lesson_id=m.lesson WHERE v.user_id=u.id AND kind='lesson_view' AND m.course=e.course) viewed FROM enrollments e JOIN users u ON u.id=e.student WHERE course=? ORDER BY display_name",
           c.id,
         );
+    const announcements = rows<{ id: string; body: string; created: number }>(
+      "SELECT * FROM announcements WHERE course=? ORDER BY created DESC LIMIT 10",
+      c.id,
+    );
+    const completed = new Set(
+      admin ? rows<{ student: string }>("SELECT student FROM completions WHERE course=?", c.id).map((r) => r.student) : [],
+    );
     const attendance = new Set(
       student
         ? []
@@ -105,6 +129,19 @@ export default async function Workspace({ searchParams }: PageProps<"/workspace"
           {c.title} · {c.used}/{c.capacity}
         </h3>
         <p>{c.description}</p>
+        {announcements.map((post) => (
+          <p key={post.id}>
+            {date(post.created)} · {post.body}
+          </p>
+        ))}
+        {!student && (
+          <Action name="announce" id={c.id} label={a.post}>
+            <label>
+              {a.announcement}
+              <textarea required name="body" minLength={3} maxLength={1500} />
+            </label>
+          </Action>
+        )}
         {!student && (
           <>
             <details>
@@ -156,9 +193,21 @@ export default async function Workspace({ searchParams }: PageProps<"/workspace"
           </p>
         ) : (
           roster.map((s) => (
-            <p key={s.id}>
+            <div key={s.id}>
               {s.display_name} · {a.viewed} {s.viewed}/{lessons.length}
-            </p>
+              {admin &&
+                !preview &&
+                (completed.has(s.id) ? (
+                  <p>{a.completed}</p>
+                ) : (
+                  <details>
+                    <summary>{a.certificates}</summary>
+                    <Action name="complete" id={c.id} label={a.certify}>
+                      <input type="hidden" name="student" value={s.id} />
+                    </Action>
+                  </details>
+                ))}
+            </div>
           ))
         )}
         {meetings.map((m) => (
@@ -189,7 +238,10 @@ export default async function Workspace({ searchParams }: PageProps<"/workspace"
       <details id="mentor">
         <summary>{a.apply}</summary>
         {state ? (
-          <p>{state === "pending" ? a.pending : a.declined}</p>
+          <>
+            <p>{state === "pending" ? a.pending : a.declined}</p>
+            <Action name="withdraw" label={a.withdraw} />
+          </>
         ) : openAccessEnabled() || !rows("SELECT 1 FROM users WHERE id=? AND supabase_id IS NOT NULL", u.id).length ? (
           <p>{a.verify}</p>
         ) : (
@@ -296,6 +348,10 @@ export default async function Workspace({ searchParams }: PageProps<"/workspace"
                 <textarea name="notes" defaultValue={l.notes} maxLength={2000} />
               </label>
             </Action>
+            <details>
+              <summary>{a.erase}</summary>
+              <Action name="erase" id={l.id} label={a.erase} />
+            </details>
           </article>
         ))}
         <details>
@@ -393,6 +449,15 @@ export default async function Workspace({ searchParams }: PageProps<"/workspace"
             </>
           )}
           {student && mentor()}
+          {student && <Completions u={u} />}
+          {admin && <Reports />}
+          {(student || admin) && <Opportunities u={u} />}
+          {!student && !!rows("SELECT 1 FROM mentor_requests WHERE user_id=? AND listed=1", u.id).length && (
+            <Action name="unlist" label={a.unlist} />
+          )}
+          <a download className="block underline" href="/api/academy/export">
+            {a.exportMine}
+          </a>
           {admin && management()}
         </div>
       </PageContainer>

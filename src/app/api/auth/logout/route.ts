@@ -1,8 +1,7 @@
-import { NextResponse } from "next/server";
 import { handler } from "@/lib/http/api";
 import { destroyAuthSession } from "@/lib/auth/session";
 
-export const POST = handler(async (req) => {
+export const POST = handler(async () => {
   await destroyAuthSession();
-  return NextResponse.redirect(new URL("/", req.url), 303);
+  return new Response(null,{status:303,headers:{Location:"/", "Cache-Control":"no-store"}});
 });
