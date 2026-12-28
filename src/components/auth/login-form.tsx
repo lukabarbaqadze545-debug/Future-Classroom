@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/form";
 import { Notice } from "@/components/ui/notice";
 import type { SupabaseConfig } from "@/lib/supabase/config";
-import { looksLikeEmail, startLocalSession, supabaseBrowser } from "@/lib/supabase/browser";
+import { callbackUrl, looksLikeEmail, startLocalSession, supabaseBrowser } from "@/lib/supabase/browser";
 import { classifyAuthError } from "@/lib/supabase/problems";
 import { CheckEmail } from "./check-email";
 
@@ -26,6 +26,7 @@ function safeNext(next: string | null): string | null {
  */
 export function LoginForm({ next, allowRegister = true, supabase = null }: { next: string | null; allowRegister?: boolean; supabase?: SupabaseConfig | null }) {
   const { dict } = useI18n();
+  const [sent,setSent]=useState(false);
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -77,6 +78,17 @@ export function LoginForm({ next, allowRegister = true, supabase = null }: { nex
       <Button type="submit" size="lg" className="w-full" disabled={busy}>
         {busy ? dict.auth.signingIn : dict.auth.signIn}
       </Button>
+      {supabase && <button type="button" disabled={busy} className="underline" onClick={async e=>{
+        const email=String(new FormData(e.currentTarget.form!).get("username")).trim();
+        if(!looksLikeEmail(email))return setError(dict.auth.emailHelp);
+        setBusy(true);setError(null);
+        try{
+          const result=await supabaseBrowser(supabase).auth.resetPasswordForEmail(email,{redirectTo:callbackUrl()});
+          if(result.error)throw result.error;
+          setSent(true);
+        }catch{setError(dict.errors.internal)}finally{setBusy(false)}
+      }}>{dict.academy.reset}</button>}
+      {sent && <p role="status">{dict.academy.sent}</p>}
       <div className="space-y-1 pt-2 text-center text-sm text-ink-muted">
         {allowRegister ? (
           <p>

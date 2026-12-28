@@ -12,7 +12,9 @@ const address = (local: string) => `${local}@${run}.example.org`;
 
 async function signUp(page: Page, name: string, email: string, password = PASSWORD) {
   await page.goto("/register");
-  await page.getByTestId("su-name").fill(name);
+  await page.getByTestId("su-name").fill(name.split(" ")[0]);
+  await page.locator('[name="last"]').fill(name.split(" ").slice(1).join(" ")||"Test");
+  await page.getByRole("checkbox").check();
   await page.getByTestId("su-email").fill(email);
   await page.getByTestId("su-password").fill(password);
   await page.getByTestId("su-submit").click();
@@ -134,9 +136,9 @@ test("links that cannot be used end with a message and a way back, and the token
   await openLink(page, await confirmationLink(request, email, false));
   await expect(page.getByTestId("callback-failed")).toContainText("Confirm your email first");
 
-  // A password-reset link is not something this site can finish.
+  // Recovery offers a new password form.
   await openLink(page, "#access_token=mock-token-whatever000000000&type=recovery");
-  await expect(page.getByTestId("callback-failed")).toContainText("This kind of link isn't supported here.");
+  await expect(page.getByLabel("Choose a new password")).toBeVisible();
 
   // Opening the page directly just goes to sign-in.
   await page.goto("/auth/callback");

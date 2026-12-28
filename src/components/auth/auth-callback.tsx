@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useI18n } from "@/lib/i18n/client";
-import { ClientApiError, errorMessage } from "@/lib/client/api";
+import { api, ClientApiError, errorMessage } from "@/lib/client/api";
 import { ButtonLink } from "@/components/ui/button";
 import { Notice } from "@/components/ui/notice";
 import type { SupabaseConfig } from "@/lib/supabase/config";
@@ -21,6 +21,7 @@ import { classifyAuthError, readAuthRedirect } from "@/lib/supabase/problems";
 export function AuthCallback({ config }: { config: SupabaseConfig }) {
   const { dict } = useI18n();
   const router = useRouter();
+  const [token,setToken]=useState("");
   const [failure, setFailure] = useState<string | null>(null);
   // The effect may run twice in development; a link can only be used once.
   const started = useRef(false);
@@ -32,8 +33,7 @@ export function AuthCallback({ config }: { config: SupabaseConfig }) {
     window.history.replaceState(null, "", window.location.pathname);
 
     const finish = async (accessToken: string, type: string | null) => {
-      // A password-reset link signs the person in but offers no way to choose the new password here.
-      if (type === "recovery") return setFailure(dict.auth.problems.unsupported_link);
+      if (type === "recovery") return setToken(accessToken);
       const { redirect } = await startLocalSession(accessToken);
       router.replace(redirect);
       router.refresh();
@@ -53,6 +53,16 @@ export function AuthCallback({ config }: { config: SupabaseConfig }) {
     })();
   }, [config, dict, router]);
 
+  if(token && !failure)return <form className="grid gap-4" onSubmit={async e=>{
+    e.preventDefault();
+    try{
+      await api("/api/auth/recovery",{body:{accessToken:token,password:new FormData(e.currentTarget).get("password")}});
+      setToken("");router.replace("/login");
+    }catch(e){setFailure(errorMessage(dict,e))}
+  }}>
+    <label>{dict.academy.resetTitle}<input required type="password" className="block border p-2" autoComplete="new-password" minLength={8} maxLength={200} name="password"/></label>
+    <button>{dict.academy.save}</button>
+  </form>;
   if (!failure) {
     return (
       <p className="text-ink-muted" role="status" data-testid="callback-working">

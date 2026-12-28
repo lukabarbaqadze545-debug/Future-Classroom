@@ -37,7 +37,7 @@ export function SupabaseRegisterForm({ config }: { config: SupabaseConfig }) {
       const { data: result, error: failure } = await supabaseBrowser(config).auth.signUp({
         email,
         password: String(data.get("password")),
-        options: { emailRedirectTo: callbackUrl(), data: { full_name: String(data.get("name")).trim() } },
+        options: { emailRedirectTo: callbackUrl(), data: { full_name: [data.get("name"),data.get("last")].join(" ").trim() } },
       });
       if (failure) throw failure;
       if (result.session) {
@@ -67,15 +67,18 @@ export function SupabaseRegisterForm({ config }: { config: SupabaseConfig }) {
   return (
     <form onSubmit={submit} className="space-y-4" data-testid="supabase-register-form">
       {error ? <Notice tone="danger">{error}</Notice> : null}
-      <Field label={dict.auth.name} hint={dict.auth.displayNameHelp}>
-        {(ids) => <Input {...ids} name="name" required minLength={2} maxLength={40} autoComplete="name" data-testid="su-name" />}
+      <Field label={dict.academy.first} hint={dict.auth.displayNameHelp}>
+        {(ids) => <Input {...ids} name="name" required minLength={1} maxLength={20} autoComplete="given-name" data-testid="su-name" />}
       </Field>
+      <Field label={dict.academy.last}>{ids=><Input {...ids} name="last" required maxLength={19} autoComplete="family-name" />}</Field>
       <Field label={dict.auth.email} hint={dict.auth.emailHelp}>
         {(ids) => <Input {...ids} name="email" type="email" required autoComplete="email" autoCapitalize="none" spellCheck={false} data-testid="su-email" />}
       </Field>
       <Field label={dict.auth.password} hint={dict.auth.passwordHelp}>
         {(ids) => <Input {...ids} name="password" type="password" required minLength={8} autoComplete="new-password" data-testid="su-password" />}
       </Field>
+      <label className="block"><input type="checkbox" required /> {dict.academy.privacy}</label>
+      <Link href="/privacy" className="underline">{dict.meta.pages.privacy}</Link>
       <Button type="submit" size="lg" className="w-full" disabled={busy} data-testid="su-submit">
         {busy ? dict.auth.registering : dict.auth.register}
       </Button>
