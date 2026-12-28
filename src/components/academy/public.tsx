@@ -1,3 +1,4 @@
+import { catalogReview } from "@/lib/academy/review";
 import Link from "next/link";
 import Image from "next/image";
 import { Menu } from "lucide-react";
@@ -17,11 +18,20 @@ import { SUBJECT_CATALOG } from "@/lib/content/subjects";
 import { AuthHashRedirect } from "@/components/auth/auth-hash-redirect";
 import { supabaseConfig } from "@/lib/supabase/config";
 
-export default async function Academy({ section, id, q = {} }: { section: string; id?: string; q?: Record<string, string> }) {
+export default async function Academy({
+  section,
+  id,
+  q = {},
+}: {
+  section: string;
+  id?: string;
+  q?: Record<string, string>;
+}) {
   const { dict, locale } = await getDictionary(),
     a = dict.academy;
-  const preview = previewEnabled(),
-    user = await getCurrentUser();
+  const review = catalogReview(),
+    preview = review || previewEnabled(),
+    user = review ? null : await getCurrentUser();
   const home = section === "home";
   const links = [
     "catalog",
@@ -34,11 +44,13 @@ export default async function Academy({ section, id, q = {} }: { section: string
     "contact",
   ] as const;
   const landing = user?.role === "student" ? "/student" : user ? "/teacher" : "/login";
-  const navigation=links.map((key) => (
-    <Link key={key} prefetch={false} href={"/academy/" + key} aria-current={key === section ? "page" : undefined}>
-      {a[key]}
-    </Link>
-  ));
+  const navigation = links
+    .filter((key) => !review || (key !== "contact" && key !== "mentors"))
+    .map((key) => (
+      <Link key={key} prefetch={false} href={"/academy/" + key} aria-current={key === section ? "page" : undefined}>
+        {a[key]}
+      </Link>
+    ));
   function content() {
     switch (section) {
       case "home":
@@ -53,8 +65,8 @@ export default async function Academy({ section, id, q = {} }: { section: string
                   <Link prefetch={false} href="/academy/catalog" className="cta">
                     {a.explore}
                   </Link>
-                  <Link prefetch={false} href="/today">
-                    {a.today}
+                  <Link prefetch={false} href={review ? "/academy/method" : "/today"}>
+                    {review ? a.method : a.today}
                   </Link>
                 </div>
               </div>
@@ -71,13 +83,18 @@ export default async function Academy({ section, id, q = {} }: { section: string
             </section>
             <div className="flex justify-between border-t border-line pt-9 items-center mb-6">
               <h2>{a.paths}</h2>
-              <Link prefetch={false} href="/subjects">
-                {dict.nav.subjects}
+              <Link prefetch={false} href={review ? "/academy/catalog" : "/subjects"}>
+                {review ? a.catalog : dict.nav.subjects}
               </Link>
             </div>
             <div className="tiles">
               {(["computer_science", "english", "entrepreneurship"] as const).map((s, i) => (
-                <Link key={s} prefetch={false} href={"/subjects/" + s} className="block border-t border-line-strong py-5">
+                <Link
+                  key={s}
+                  prefetch={false}
+                  href={review ? "/academy/catalog?subject=" + s : "/subjects/" + s}
+                  className="block border-t border-line-strong py-5"
+                >
                   <div className="eyebrow">0{i + 1}</div>
                   <h3 className="my-3">{dict.subjects[s]}</h3>
                   <p>{SUBJECT_CATALOG.find((e) => e.id === s)!.description[locale]}</p>
@@ -91,7 +108,7 @@ export default async function Academy({ section, id, q = {} }: { section: string
         return <Catalog id={id} q={q} shop={section === "shop"} />;
       case "pricing": {
         if (!preview) return <p>{a.empty}</p>;
-        const rates = prices(getDb());
+        const rates = review ? new Map(packages.map((p) => [p.id, p.gel])) : prices(getDb());
         return (
           <div className="tiles">
             {packages.map((p) => (
@@ -107,7 +124,9 @@ export default async function Academy({ section, id, q = {} }: { section: string
         );
       }
       case "contact":
-        return openAccessEnabled() ? (
+        return review ? (
+          <p>{a.readOnly}</p>
+        ) : openAccessEnabled() ? (
           <p>{a.preview}</p>
         ) : (
           <div className="max-w-xl">
@@ -128,6 +147,7 @@ export default async function Academy({ section, id, q = {} }: { section: string
           </div>
         );
       case "mentors": {
+        if (review) return <p>{a.readOnly}</p>;
         const list = rows<{ first: string; last: string; specialty: string; bio: string }>(
           "SELECT first,last,specialty,bio FROM mentor_requests m JOIN users u ON u.id=m.user_id WHERE state='approved' AND listed=1 AND role='teacher' ORDER BY last",
         );
@@ -168,12 +188,20 @@ export default async function Academy({ section, id, q = {} }: { section: string
           <>
             <p>{a.careerText}</p>
             {!preview && <Verify locale={locale} label={a.verifyCode} invalid={a.invalidCode} error={a.error} />}
-            <Link prefetch={false} className="block underline" href="/workspace">
-              {a.jobs}
-            </Link>
-            <Link prefetch={false} className="cta" href="/career">
-              {a.career}
-            </Link>
+            {review ? (
+              <Link href="/academy/catalog" className="cta">
+                {a.explore}
+              </Link>
+            ) : (
+              <>
+                <Link prefetch={false} className="block underline" href="/workspace">
+                  {a.jobs}
+                </Link>
+                <Link prefetch={false} className="cta" href="/career">
+                  {a.career}
+                </Link>
+              </>
+            )}
           </>
         );
       case "method":
@@ -181,7 +209,7 @@ export default async function Academy({ section, id, q = {} }: { section: string
         return (
           <>
             <p className="text-xl">{section === "method" ? a.methodText : a.aboutText}</p>
-            <Link prefetch={false} className="cta" href="/subjects">
+            <Link prefetch={false} className="cta" href={review ? "/academy/catalog" : "/subjects"}>
               {a.paths}
             </Link>
           </>
@@ -192,13 +220,13 @@ export default async function Academy({ section, id, q = {} }: { section: string
   }
   return (
     <div className="academy mx-auto max-w-7xl px-5 sm:px-10">
-      {supabaseConfig() && <AuthHashRedirect />}
+      {!review && supabaseConfig() && <AuthHashRedirect />}
       <header className="relative py-4 md:py-5 border-b border-line">
         <div className="flex items-center justify-between gap-3 flex-wrap max-md:pr-11">
           <Logo label="FUTURE CLASSROOM" href={preview ? "/academy" : "/"} />
           <div className="flex gap-4 items-center text-sm flex-wrap">
             <Lang locale={locale} />
-            {user ? (
+            {review ? null : user ? (
               <Link prefetch={false} href="/workspace">
                 {a.workspace}
               </Link>
@@ -207,20 +235,28 @@ export default async function Academy({ section, id, q = {} }: { section: string
                 {dict.meta.pages.register}
               </Link>
             ) : null}
-            <Link prefetch={false} className="cta" href={preview && !user ? "/" : landing}>
-              {user ? dict.nav.dashboard : preview ? dict.nav.home : dict.nav.signIn}
-            </Link>
+            {!review && (
+              <Link prefetch={false} className="cta" href={preview && !user ? "/" : landing}>
+                {user ? dict.nav.dashboard : preview ? dict.nav.home : dict.nav.signIn}
+              </Link>
+            )}
           </div>
         </div>
-        <nav aria-label={dict.nav.mainNavigation} className="mt-5 hidden md:flex gap-x-6 gap-y-3 flex-wrap text-sm">{navigation}</nav>
+        <nav aria-label={dict.nav.mainNavigation} className="mt-5 hidden md:flex gap-x-6 gap-y-3 flex-wrap text-sm">
+          {navigation}
+        </nav>
         <details className="academy-menu">
-          <summary aria-label={dict.nav.mainNavigation}><Menu aria-hidden size={23}/></summary>
-          <nav aria-label={dict.nav.mainNavigation} className="grid gap-4 text-sm pt-5">{navigation}</nav>
+          <summary aria-label={dict.nav.mainNavigation}>
+            <Menu aria-hidden size={23} />
+          </summary>
+          <nav aria-label={dict.nav.mainNavigation} className="grid gap-4 text-sm pt-5">
+            {navigation}
+          </nav>
         </details>
       </header>
       {preview && (
         <p className="py-4 text-sm" role="status">
-          {a.preview}
+          {review ? a.readOnly : a.preview}
         </p>
       )}
       <main id="main" className={home ? "" : "py-12 space-y-7 min-h-[55vh]"}>
@@ -229,15 +265,21 @@ export default async function Academy({ section, id, q = {} }: { section: string
       </main>
       <footer className="flex flex-wrap gap-6 mt-16 py-10 border-t border-line text-sm">
         <strong>FUTURE CLASSROOM</strong>
-        <Link prefetch={false} href="/privacy">
-          {dict.meta.pages.privacy}
-        </Link>
-        <Link prefetch={false} href="/join">
-          {dict.nav.join}
-        </Link>
-        <Link prefetch={false} href="/academy/contact">
-          {a.contact}
-        </Link>
+        {review ? (
+          <Link href="/academy/catalog">{a.catalog}</Link>
+        ) : (
+          <>
+            <Link prefetch={false} href="/privacy">
+              {dict.meta.pages.privacy}
+            </Link>
+            <Link prefetch={false} href="/join">
+              {dict.nav.join}
+            </Link>
+            <Link prefetch={false} href="/academy/contact">
+              {a.contact}
+            </Link>
+          </>
+        )}
       </footer>
     </div>
   );

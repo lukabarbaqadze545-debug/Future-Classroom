@@ -9,6 +9,7 @@ import { classroomEn } from "./classroom-en";
 
 export const en = {
   academy: {
+    readOnly: "Catalog preview · All courses and prices are examples. Accounts, inquiries and checkout are unavailable.",
     coupon: "Test coupon",
     ledger: "External payment records",
     invoice: "Log an invoice",

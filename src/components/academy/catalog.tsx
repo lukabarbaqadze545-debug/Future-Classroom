@@ -1,3 +1,4 @@
+import { catalogReview } from "@/lib/academy/review";
 import Link from "next/link";
 import Image from "next/image";
 import { notFound } from "next/navigation";
@@ -14,10 +15,12 @@ import { SUBJECTS } from "@/lib/domain/catalog";
 export default async function Catalog({ id, q, shop }: { id?: string; q: Record<string, string>; shop: boolean }) {
   const { dict, locale } = await getDictionary(),
     a = dict.academy;
-  const preview = previewEnabled();
-  const rates = preview ? prices(getDb()) : new Map<string, number>();
+  const review = catalogReview();
+  const preview = review || previewEnabled();
+
   const sample = preview ? examples(locale) : [];
-  const user = await getCurrentUser();
+  const rates = review ? new Map(sample.map((c) => [c.id, c.gel])) : preview ? prices(getDb()) : new Map<string, number>();
+  const user = review ? null : await getCurrentUser();
   const levels = a.levels.split(";"),
     formats = a.formats.split(";"),
     times = a.times.split(";"),
@@ -49,7 +52,9 @@ export default async function Catalog({ id, q, shop }: { id?: string; q: Record<
               {a.prereq} · {c.level ? levels[c.level - 1] : a.none}
             </p>
             <p>{a.mentorTbd}</p>
-            {user?.role === "student" ? (
+            {review ? (
+              <strong>{rates.get(id)} ₾</strong>
+            ) : user?.role === "student" ? (
               <Action name="add" id={id} label={a.add + " · " + rates.get(id) + " ₾"} />
             ) : (
               <Link href={user ? "/workspace" : "/login"}>
@@ -59,6 +64,7 @@ export default async function Catalog({ id, q, shop }: { id?: string; q: Record<
           </div>
         </div>
       );
+    if (review) notFound();
     const real = rows<Course>(courseQuery + "WHERE c.published=1 AND c.id=?", id)[0];
     if (!real) notFound();
     const lessons = rows<{ title: string }>(
@@ -104,10 +110,11 @@ export default async function Catalog({ id, q, shop }: { id?: string; q: Record<
     .filter((c) => matches(c.subject, c.title) && (!shop || c.format === 1))
     .map((c) => ({ ...c, score: keys.filter((k) => String(c[k]) === q[k]).length }))
     .sort((a, b) => b.score - a.score);
-  const paths = shop ? [] : SUBJECT_CATALOG.filter((s) => matches(s.id, dict.subjects[s.id]));
-  const courses = shop
-    ? []
-    : rows<Course>(courseQuery + "WHERE published=1 ORDER BY title").filter((c) => matches(c.subject, c.title));
+  const paths = shop || review ? [] : SUBJECT_CATALOG.filter((s) => matches(s.id, dict.subjects[s.id]));
+  const courses =
+    shop || review
+      ? []
+      : rows<Course>(courseQuery + "WHERE published=1 ORDER BY title").filter((c) => matches(c.subject, c.title));
   const ranked = courses
     .map((c) => ({ ...c, score: keys.filter((k) => String(c[k]) === q[k]).length }))
     .sort((a, b) => b.score - a.score);
@@ -118,9 +125,11 @@ export default async function Catalog({ id, q, shop }: { id?: string; q: Record<
         title={c.title}
         href={"/academy/catalog/" + c.id}
         photo={3}
-        caption={[levels[c.level], formats[c.format], ...(keys.length ? [a.match + " " + c.score + "/" + keys.length] : [])].join(
-          " · ",
-        )}
+        caption={[
+          levels[c.level],
+          formats[c.format],
+          ...(keys.length ? [a.match + " " + c.score + "/" + keys.length] : []),
+        ].join(" · ")}
       />
     )),
     ...suggested.map((c) => (

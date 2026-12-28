@@ -1,3 +1,4 @@
+import { catalogReview } from "@/lib/academy/review";
 import { getDictionary } from "@/lib/i18n/server";
 import { previewEnabled } from "@/lib/config";
 import Academy from "@/components/academy/public";
@@ -14,13 +15,13 @@ export async function generateMetadata({ params }: Props) {
   } = await getDictionary();
   const [section = "home", id] = (await params).path ?? [];
   const title = id
-    ? ((previewEnabled() ? examples(locale).find((c) => c.id === id)?.title : null) ??
-      rows<{ title: string }>("SELECT title FROM courses WHERE id=? AND published=1", id)[0]?.title)
+    ? ((previewEnabled() || catalogReview() ? examples(locale).find((c) => c.id === id)?.title : null) ??
+      (!catalogReview() && rows<{ title: string }>("SELECT title FROM courses WHERE id=? AND published=1", id)[0]?.title))
     : a[section as keyof typeof a];
   return {
     title: typeof title === "string" ? title : a.academy,
     description: a.lead,
-    robots: { index: !previewEnabled(), follow: !previewEnabled() },
+    robots: { index: !previewEnabled() && !catalogReview(), follow: !previewEnabled() && !catalogReview() },
   };
 }
 export default async function Page({ params, searchParams }: Props) {

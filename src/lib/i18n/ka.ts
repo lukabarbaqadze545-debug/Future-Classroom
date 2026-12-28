@@ -6,6 +6,7 @@ import { classroomKa } from "./classroom-ka";
 /** Georgian UI strings (ქართული). Must match the English dictionary shape. */
 export const ka: Dictionary = {
   academy: {
+    readOnly: "კატალოგის საცდელი ვერსია · კურსები და ფასები საილუსტრაციოა. ანგარიშზე შესვლა, განაცხადის გაგზავნა და შეკვეთა მიუწვდომელია.",
     coupon: "საცდელი კუპონი",
     ledger: "გარე გადახდების აღრიცხვა",
     invoice: "ინვოისის აღრიცხვა",

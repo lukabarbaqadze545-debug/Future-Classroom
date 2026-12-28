@@ -1,3 +1,4 @@
+import { catalogReview } from "@/lib/academy/review";
 import { previewEnabled } from "@/lib/config";
 import { getDictionary } from "@/lib/i18n/server";
 export async function generateMetadata() {
@@ -7,7 +8,7 @@ export async function generateMetadata() {
   return {
     title: "FUTURE CLASSROOM · " + a.academy,
     description: a.lead,
-    robots: { index: !previewEnabled(), follow: !previewEnabled() },
+    robots: { index: !previewEnabled() && !catalogReview(), follow: !previewEnabled() && !catalogReview() },
   };
 }
 export default async function Home() {

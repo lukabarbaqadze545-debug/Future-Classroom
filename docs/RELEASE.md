@@ -40,11 +40,12 @@ This is a first release. The school still needs a persistent host, Vercel previe
 
 | Check | Result in the local Linux environment |
 | --- | --- |
-| `npm run check` | Passed. Runs `npm run typecheck`, `npm run lint` and `npm run test`. 499 tests across 35 files. |
-| `npm run build` | Passed with the production Next.js build. |
+| `npm run check` | Passed. Runs `npm run typecheck`, `npm run lint` and `npm run test`. 500 tests across 36 files. |
+| `npm run build` | Passed for both the full origin and the Vercel catalog review configuration. |
 | `npm run test:e2e` | 73 of 77 passed on the first full Chromium run. All four failures passed focused reruns after corrections. There was no second uninterrupted run of all 77 on the last build. |
 | `npm run test:e2e:supabase` | All eight tests passed with a simulated provider. Real SMTP, link delivery and provider password recovery still need staging verification. |
 | `node scripts/academy-smoke.mjs` | Passed against the production build with a disposable database. Nine public routes checked at 375, 768 and 1366 px, including Georgian default, no sample users, no horizontal overflow, disabled demo endpoints, foreign origin rejection, private export denial and authenticated director access. |
+| `node scripts/catalog-review-smoke.mjs` | Passed against a local build with Vercel preview flags. Checked mobile search, sample details, language switching and private route redirects. After the change, all three academy Playwright scenarios and the production smoke checks passed again on a normal build. |
 | `git diff --check 549817a` | Passed. |
 
 The browser corrections addressed contrast during the preview reveal, 404 and permission responses sent after a root loading boundary, and a disconnect test that took one learner offline before confirming both learners had received the question. The three new academy browser journeys passed on repeated runs. They cover preference ranking and locale switching, test orders and history, mentor publication with administrator review, enrollment, inquiries, session persistence, export protection and the CV. Unit tests exercise approval, database binding, capacity, prices, ledger, access control and completion rules. These checks do not establish production readiness. Repeat the full suite in CI and run a supervised pilot with synthetic student records on the intended hosting setup.
@@ -53,7 +54,7 @@ For an isolated walk-through use `npm ci` and `npm run preview` on Node 24. Open
 
 ## Performance measurements
 
-The [raw local runs](academy-performance.json) compare 549817a on port 3344 with the application through 2974658 on port 3391. Later changes through c00c590 touch the pilot test only. Both ran as Next production builds on the same Linux machine with Node 24.22.3, Chromium 156 and separate disposable databases. The pages served at / changed from the open school to the public academy. This measures the effect of the whole change on a visitor, including different content and access defaults.
+The [raw local runs](academy-performance.json) compare 549817a on port 3344 with the application through 2974658 on port 3391. The later catalog-only Vercel preview and navigation guards were tested separately and have no benchmark results here. Both ran as Next production builds on the same Linux machine with Node 24.22.3, Chromium 156 and separate disposable databases. The pages served at / changed from the open school to the public academy. This measures the effect of the whole change on a visitor, including different content and access defaults.
 
 | Local metric | Original | Academy |
 | --- | ---: | ---: |

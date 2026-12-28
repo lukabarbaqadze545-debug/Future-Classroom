@@ -13,6 +13,7 @@ function flag(name: string, fallback: boolean): boolean {
  * is published in the README.
  */
 export const previewEnabled = () =>
+  !process.env.VERCEL &&
   process.env.VERCEL_ENV !== "production" &&
   flag("ACADEMY_PREVIEW", process.env.NODE_ENV === "test");
 
