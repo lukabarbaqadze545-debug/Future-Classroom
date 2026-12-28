@@ -1,0 +1,108 @@
+import "server-only";
+import {z} from "zod";
+import {getDb,type DB} from "@/lib/db";
+import {newId} from "@/lib/domain/ids";
+import {ApiError} from "@/lib/http/errors";
+import type {CurrentUser} from "@/lib/auth/session";
+import {previewEnabled,openAccessEnabled} from "@/lib/config";
+import {SUBJECTS} from "@/lib/domain/catalog";
+import {examples,packages} from "./catalog";
+export function rows<T>(sql:string,...args:(string|number)[]):T[]{return getDb().prepare(sql).all(...args) as T[]}
+export type Course={id:string;title:string;description:string;owner:string;capacity:number;used:number;published:number;subject:typeof SUBJECTS[number]};
+export const courseQuery="SELECT c.*,(SELECT count(*) FROM enrollments e WHERE e.course=c.id) used FROM courses c ";
+export function prices(db:DB){
+ const map=new Map([...examples("en"),...packages].map(p=>[p.id,p.gel]));
+ for(const row of db.prepare("SELECT * FROM academy_prices").all() as {sku:string;gel:number}[])map.set(row.sku,row.gel);
+ return map;
+}
+const short=z.string().trim().min(1).max(120);
+const number=z.coerce.number().int().nonnegative();
+const text=z.string().trim().min(3).max(1500);
+const profile=z.object({first:short.max(40),last:short.max(40),phone:z.string().regex(/^\+?[0-9 ()-]{7,24}$/),specialty:short,bio:z.string().trim().max(700),listed:z.literal("on").optional()});
+function allow(condition:unknown):asserts condition {if(!condition)throw new ApiError(403,"forbidden")}
+function changed(n:number){if(!n)throw new ApiError(409,"conflict")}
+export function mutate(db:DB,u:CurrentUser|null,data:Record<string,unknown>,preview=previewEnabled()){
+ const id=short.parse(data.id??"new"), action=short.parse(data.action);
+ const now=Date.now();
+ const run=(sql:string,...args:(number|string)[])=>db.prepare(sql).run(...args).changes;
+ const has=(sql:string,...args:(number|string)[])=>db.prepare(sql).get(...args);
+ return db.transaction(()=>{
+ let entity=id;
+ let target="/workspace";
+ if(action==="inquiry"){
+ allow(!openAccessEnabled());
+ entity=newId();
+ run("INSERT INTO leads(id,contact,interest,source,created) VALUES(?,?,?,'web',?)",entity,z.email().max(254).parse(data.email),short.parse(data.interest),now);
+ target="/academy/contact";
+ }else{
+ allow(u && !u.mustChangePassword);
+ const admin=u.role==="admin",student=u.role==="student";
+ const manages=(course:string)=>!student && has("SELECT 1 FROM courses WHERE id=? AND (owner=? OR ?)",course,u.id,+admin);
+ switch(action){
+ case "mentor":{
+ allow(student && !openAccessEnabled() && has("SELECT 1 FROM users WHERE id=? AND supabase_id IS NOT NULL AND email<>''",u.id));
+ const p=profile.parse(data);
+ changed(run("INSERT OR IGNORE INTO mentor_requests(user_id,first,last,phone,specialty,bio,listed) VALUES(?,?,?,?,?,?,?)",u.id,p.first,p.last,p.phone,p.specialty,p.bio,+!!p.listed));
+ entity=u.id;break;
+ }
+ case "approve":case "decline":
+ allow(admin && id!==u.id && !openAccessEnabled());
+ changed(run("UPDATE mentor_requests SET state=? WHERE user_id=? AND state='pending'",action==="approve"?"approved":"declined",id));
+ if(action==="approve"){
+ changed(run("UPDATE users SET role='teacher' WHERE id=? AND role='student' AND supabase_id IS NOT NULL",id));
+ run("DELETE FROM auth_sessions WHERE user_id=?",id);
+ } break;
+ case "revoke":allow(admin && id!==u.id);run("DELETE FROM auth_sessions WHERE user_id=?",id);break;
+ case "course":{
+ allow(!student);
+ const values=[short.parse(data.title),text.parse(data.description),z.enum(SUBJECTS).parse(data.subject),number.min(1).max(500).parse(data.capacity)] as const;
+ if(id==="new"){entity=newId();run("INSERT INTO courses(id,owner,title,description,subject,capacity) VALUES(?,?,?,?,?,?)",entity,u.id,...values)}
+ else {allow(manages(id));changed(run("UPDATE courses SET title=?,description=?,subject=?,capacity=?,published=0 WHERE id=? AND (SELECT count(*) FROM enrollments WHERE course=?)<=?",...values,id,id,values[3]))}
+ break;
+ }
+ case "module":{
+ allow(manages(id));const lesson=short.parse(data.lesson);
+ allow(has("SELECT 1 FROM lessons WHERE id=? AND status='published' AND (teacher_id=? OR content_key IS NOT NULL)",lesson,u.id));
+ changed(run("INSERT OR IGNORE INTO course_modules SELECT ?,?,count(*) FROM course_modules WHERE course=?",id,lesson,id));
+ run("UPDATE courses SET published=0 WHERE id=?",id);break;
+ }
+ case "publish":allow(admin);changed(run("UPDATE courses SET published=1-published WHERE id=? AND EXISTS(SELECT 1 FROM course_modules WHERE course=?)",id,id));break;
+ case "enroll":
+ allow(student);
+ changed(run("INSERT OR IGNORE INTO enrollments SELECT id,?,? FROM courses WHERE id=? AND published=1 AND capacity>(SELECT count(*) FROM enrollments WHERE course=?)",u.id,now,id,id));break;
+ case "schedule":{
+ allow(manages(id));
+ const start=Date.parse(z.string().regex(/^\d{4}-\d\d-\d\dT\d\d:\d\d$/).parse(data.starts)+"+04:00");
+ allow(start>now);run("INSERT INTO meetings VALUES(?,?,?,?)",newId(),id,start,short.parse(data.topic));break;
+ }
+ case "present":{
+ const sid=short.parse(data.student);
+ const meeting=has("SELECT course FROM meetings WHERE id=?",id) as {course:string}|undefined;
+ allow(meeting && manages(meeting.course) && has("SELECT 1 FROM enrollments WHERE student=? AND course=?",sid,meeting.course));
+ if(!run("DELETE FROM attendance WHERE meeting=? AND student=?",id,sid))run("INSERT INTO attendance VALUES(?,?)",id,sid);break;
+ }
+ case "lead":allow(admin);changed(run("UPDATE leads SET stage=?,notes=?,followup=?,staff=? WHERE id=?",number.max(6).parse(data.stage),z.string().max(2000).parse(data.notes),z.union([z.literal(""),z.iso.date()]).parse(data.followup),u.id,id));break;
+ case "price":allow(admin && preview && prices(db).has(id));run("INSERT OR REPLACE INTO academy_prices VALUES(?,?)",id,number.max(100000).parse(data.gel));break;
+ case "add":case "remove":
+ allow(preview && student && examples("en").some(c=>c.id===id));
+ if(action==="add"){allow(!has("SELECT 1 FROM test_access WHERE student=? AND sku=?",u.id,id));run("INSERT OR IGNORE INTO basket VALUES(?,?)",u.id,id)}
+ else run("DELETE FROM basket WHERE student=? AND sku=?",u.id,id);
+ break;
+ case "checkout":{
+ allow(preview && student);
+ const cart=db.prepare("SELECT sku FROM basket WHERE student=?").all(u.id) as {sku:string}[];
+ const rates=prices(db);
+ const total=cart.reduce((sum,c)=>sum+rates.get(c.sku)!,0);
+ changed(+(cart.length>0 && total===number.parse(data.total)));
+ entity=newId();
+ run("INSERT INTO test_orders VALUES(?,?,?,?)",entity,u.id,total,now);
+ for(const {sku} of cart)run("INSERT INTO test_access VALUES(?,?,?,?)",u.id,sku,entity,rates.get(sku)!);
+ run("DELETE FROM basket WHERE student=?",u.id);break;
+ }
+ default:throw new ApiError(400,"invalid_input");
+ }
+ }
+ db.prepare("INSERT INTO academy_log(actor,action,entity,created) VALUES(?,?,?,?)").run(u?.id??null,action,entity,now);
+ return target;
+ }).immediate();
+}
