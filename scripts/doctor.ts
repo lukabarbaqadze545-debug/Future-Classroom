@@ -26,20 +26,21 @@ const flag = (name: string) => process.env[name];
 // --- Settings ------------------------------------------------------------------
 // Scripts do not run as a production build, so mirror the production defaults.
 for (const [name, what] of [
+  ["ACADEMY_PREVIEW","sample data and preview access"],
   ["DEMO_MODE", "one-click demo sign-in"],
   ["SEED_DEMO", "demo accounts with the public password demo1234"],
 ] as const) {
   if (flag(name) === "true") report("FAIL", `${name}=true: ${what} is on. Turn it off for real school use.`);
   else report("OK", `${name} is off in production (${flag(name) === undefined ? "default" : `set to ${flag(name)}`}).`);
 }
-// Open access is on unless OPEN_ACCESS=false (it is the default).
-if (openAccessEnabled()) report("FAIL", "Open access is on (the default): there is no sign-in, and anyone with the link works as the demo teacher or student. Set OPEN_ACCESS=false for real school use.");
+// Open access is restricted to previews.
+if (openAccessEnabled()) report("FAIL", "Open access is on: there is no sign-in, and anyone with the link works as the demo teacher or student. Set OPEN_ACCESS=false for real school use.");
 else report("OK", "Open access is off: people sign in with their own accounts.");
 report(
   "OK",
   flag("SELF_REGISTRATION") === "false"
     ? "Self-registration is off: only teachers create student accounts."
-    : "Self-registration is on: anyone who can open the site can create a student account (name + password). Set SELF_REGISTRATION=false to allow only teacher-created accounts.",
+    : "Production self-registration requires a configured email provider. Set SELF_REGISTRATION=false to allow only teacher-created accounts.",
 );
 report("OK", flag("ANTHROPIC_API_KEY") ? "AI is configured (optional)." : "AI is not configured: the platform runs fully without it (built-in lessons, teacher hints).");
 const supabase = diagnoseSupabaseEnv(process.env);
