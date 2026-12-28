@@ -1,6 +1,6 @@
 # FUTURE CLASSROOM
 
-**Academy release** · [Deployment, storage and acceptance checklist](docs/ACADEMY.md) · [Measurements and review](docs/RELEASE.md). The default development demo and the production academy require separate databases.
+**Academy release** · [Deployment, storage and acceptance checklist](docs/ACADEMY.md) · [Measurements and review](docs/RELEASE.md). The preview and the production academy require separate databases.
 
 A modern digital learning platform built for Georgian schools — Georgian first, English alongside — for a school with ~16 desktop learning workstations and one interactive touchscreen. AI helps where it is useful; nothing depends on it.
 
@@ -26,7 +26,7 @@ npm install
 npm run dev          # http://localhost:3000
 ```
 
-On first start in development (`npm run dev`) the app creates `data/future-classroom.db`, installs the built-in lessons and seeds a demo school (teachers, students, two finished sessions, quiz results, materials, lab work and assignments), written in the school's language — Georgian unless `DEFAULT_LANGUAGE=en`. No other setup is needed.
+The normal academy runs at http://localhost:3000. The production setup and private account bootstrap are documented in [ACADEMY.md](docs/ACADEMY.md). Stop the dev server and use `npm run preview` for sample accounts at http://127.0.0.1:3100 and example courses at http://127.0.0.1:3100/academy. This uses a separate database in data/preview and disables external services. Use a separate browser profile for this preview and no real data.
 
 Demo accounts (password `demo1234`), or use the one-click buttons on the home page:
 

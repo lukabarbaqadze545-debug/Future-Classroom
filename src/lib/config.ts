@@ -8,14 +8,13 @@ function flag(name: string, fallback: boolean): boolean {
 }
 
 /**
- * Demo features are on during development and off in a production build
- * (`next start`) unless explicitly enabled: a school that forgets the flags
+ * Demo features require an explicit preview or a test environment. A school that forgets the flags
  * must not end up with one-click teacher sign-in or accounts whose password
  * is published in the README.
  */
 export const previewEnabled = () =>
   process.env.VERCEL_ENV !== "production" &&
-  flag("ACADEMY_PREVIEW", process.env.NODE_ENV === "test" || process.env.NODE_ENV === "development");
+  flag("ACADEMY_PREVIEW", process.env.NODE_ENV === "test");
 
 /** One-click demo sign-in buttons (DEMO_MODE). */
 export function demoModeEnabled(): boolean {

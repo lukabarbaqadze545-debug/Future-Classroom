@@ -129,7 +129,7 @@ describe("demo sign-in and demo accounts are opt-in for production builds; regis
     }
   });
 
-  it("is off in production unless enabled, on in development", () => {
+  it("requires a preview in production and development", () => {
     // Open access (on by default) seeds the demo school and allows demo sign-in by itself; this is about a school that turned it off.
     env.OPEN_ACCESS = "false";
     delete env.DEMO_MODE;
@@ -145,7 +145,7 @@ describe("demo sign-in and demo accounts are opt-in for production builds; regis
     expect(demoModeEnabled()).toBe(false);
     env.NODE_ENV = "development";
     delete env.DEMO_MODE;
-    expect(demoModeEnabled()).toBe(true);
+    expect(demoModeEnabled()).toBe(false);
     env.DEMO_MODE = "false";
     expect(demoModeEnabled()).toBe(false);
   });
