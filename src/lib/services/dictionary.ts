@@ -68,6 +68,9 @@ interface Loaded {
   resourceId: string | null;
   signature: string;
   index: DictionaryIndex | null;
+  // Derived from the same chunk version. dictionariesFor always checks visibility first.
+  outline?: ReaderSection[];
+  dailyPool?: DictEntry[];
 }
 
 const store = globalThis as typeof globalThis & { __fcDictionaries?: Map<string, Loaded> };
@@ -115,7 +118,7 @@ function dictionariesFor(user: CurrentUser, scope: { materialId?: string; subjec
   const out: Loaded[] = [];
   for (const row of rows) {
     let loaded = cache.get(row.id);
-    if (!loaded || loaded.signature !== row.signature) {
+    if (!loaded || loaded.signature !== row.signature || loaded.title !== row.title || loaded.resourceId !== row.resource_id || loaded.subject !== row.subject) {
       loaded = { materialId: row.id, title: row.title, subject: row.subject, resourceId: row.resource_id, signature: row.signature, index: build(row.id) };
       cache.set(row.id, loaded);
     }
@@ -156,7 +159,8 @@ function outlinesFor(user: CurrentUser): Outlines {
 /** The page of the book an entry is on, as a link the reader scrolls to the word on. */
 function readerHref(dictionary: Loaded, entry: DictEntry, outlines: Outlines): string | null {
   if (!dictionary.resourceId) return null;
-  const outline = outlines.get(dictionary.materialId);
+  const outline = dictionary.outline ?? outlines.get(dictionary.materialId);
+  if (outline.length) dictionary.outline = outline;
   if (outline.length === 0) return null;
   const at = locate(outline, entry.position);
   const query = new URLSearchParams({ view: "text", s: String(at.s), p: String(at.p), hl: entry.headword });
@@ -319,7 +323,7 @@ export function wordsOfTheDay(user: CurrentUser, day: string, count = 3): WordCa
   const dictionaries = dictionariesFor(user);
   if (dictionaries.length === 0) return [];
   const dictionary = dictionaries[0];
-  const pool = dictionary.index!.entries.filter((e) => DAILY_LEVELS.includes(e.level) && /^[a-z]+$/.test(e.word) && !NOT_FOR_THE_DAY.has(e.word) && e.example.length > 10);
+  const pool = dictionary.dailyPool ??= dictionary.index!.entries.filter((e) => DAILY_LEVELS.includes(e.level) && /^[a-z]+$/.test(e.word) && !NOT_FOR_THE_DAY.has(e.word) && e.example.length > 10);
   if (pool.length === 0) return [];
   const random = seeded(hashOf(`words:${day}`));
   const chosen: DictEntry[] = [];
