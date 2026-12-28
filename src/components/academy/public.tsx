@@ -1,5 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
+import { Menu } from "lucide-react";
 import { notFound } from "next/navigation";
 import { getDictionary } from "@/lib/i18n/server";
 import { getCurrentUser } from "@/lib/auth/session";
@@ -33,6 +34,11 @@ export default async function Academy({ section, id, q = {} }: { section: string
     "contact",
   ] as const;
   const landing = user?.role === "student" ? "/student" : user ? "/teacher" : "/login";
+  const navigation=links.map((key) => (
+    <Link key={key} prefetch={false} href={"/academy/" + key} aria-current={key === section ? "page" : undefined}>
+      {a[key]}
+    </Link>
+  ));
   function content() {
     switch (section) {
       case "home":
@@ -187,8 +193,8 @@ export default async function Academy({ section, id, q = {} }: { section: string
   return (
     <div className="academy mx-auto max-w-7xl px-5 sm:px-10">
       {supabaseConfig() && <AuthHashRedirect />}
-      <header className="py-5 border-b border-line">
-        <div className="flex items-center justify-between gap-4 flex-wrap">
+      <header className="relative py-4 md:py-5 border-b border-line">
+        <div className="flex items-center justify-between gap-3 flex-wrap max-md:pr-11">
           <Logo label="FUTURE CLASSROOM" href={preview ? "/academy" : "/"} />
           <div className="flex gap-4 items-center text-sm flex-wrap">
             <Lang locale={locale} />
@@ -206,13 +212,11 @@ export default async function Academy({ section, id, q = {} }: { section: string
             </Link>
           </div>
         </div>
-        <nav className="mt-5 flex gap-x-6 gap-y-3 flex-wrap text-sm">
-          {links.map((key) => (
-            <Link key={key} prefetch={false} href={"/academy/" + key} aria-current={key === section ? "page" : undefined}>
-              {a[key]}
-            </Link>
-          ))}
-        </nav>
+        <nav aria-label={dict.nav.mainNavigation} className="mt-5 hidden md:flex gap-x-6 gap-y-3 flex-wrap text-sm">{navigation}</nav>
+        <details className="academy-menu">
+          <summary aria-label={dict.nav.mainNavigation}><Menu aria-hidden size={23}/></summary>
+          <nav aria-label={dict.nav.mainNavigation} className="grid gap-4 text-sm pt-5">{navigation}</nav>
+        </details>
       </header>
       {preview && (
         <p className="py-4 text-sm" role="status">
