@@ -1,0 +1,9 @@
+# FUTURE CLASSROOM public website
+
+This is a staged rollout of the public website. The last release before the academy homepage was 549817afe531060194472d9d9a7b27cbecb3dfc4. Keep that immutable release available for rollback. The complete academy candidate remains on feature/academy and needs a separate private origin and acceptance testing before it can replace this version.
+
+The Vercel homepage and /academy serve the bilingual website. /academy/catalog supports course recommendations and detail pages. Pricing, the shop and course examples are illustrative only. The public site does not open a school database, create accounts, accept inquiries or take payments. The locale cookie stores only the selected language.
+
+The existing school entry moves to /classroom-preview on the public host. The old classroom, labs and library keep their original paths. The existing Vercel sample classroom uses shared, temporary data. Do not enter personal information, use real credentials or upload private files. Keep real academy data and secrets off this project. New deployments may reset temporary classroom changes. Standalone schools retain their prior homepage unless PUBLIC_ACADEMY=true is set. Public website files are separate from the classroom layout and its client providers.
+
+Before publishing, run npm run check and npm run build. Run scripts/public-release-smoke.mjs with Node against a disposable sample server at http://127.0.0.1:3395 with PUBLIC_ACADEMY=true, OPEN_ACCESS=true, SEED_DEMO=true, empty school storage and no credentials. Verify both languages, example labels, role switching, class entry and mobile layout. After deployment confirm the public domain serves the expected homepage and course details. To roll back use Vercel's rollback to the previous production deployment and revert the public website changes in Git without overwriting later commits.

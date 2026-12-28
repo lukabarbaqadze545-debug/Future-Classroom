@@ -68,3 +68,11 @@ export function schoolTimeZone(): string {
   }
   return "Asia/Tbilisi";
 }
+
+/** Standalone schools keep their classroom homepage. The hosted catalog has its own entry. */
+export function showAcademy() {
+  return Boolean(process.env.VERCEL || process.env.PUBLIC_ACADEMY === "true");
+}
+export function classroomHome() {
+  return showAcademy() ? "/classroom-preview" : "/";
+}

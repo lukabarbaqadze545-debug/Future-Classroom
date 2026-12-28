@@ -1,0 +1,178 @@
+import Link from "next/link";
+import Image from "next/image";
+import { Menu } from "lucide-react";
+import { notFound } from "next/navigation";
+import { getDictionary } from "@/lib/i18n/server";
+import { Logo } from "@/components/layout/logo";
+import { Lang } from "./lang";
+import Catalog from "./catalog";
+import { packages } from "@/lib/academy/catalog";
+import { SUBJECT_CATALOG } from "@/lib/content/subjects";
+import { AuthHashRedirect } from "@/components/auth/auth-hash-redirect";
+import { supabaseConfig } from "@/lib/supabase/config";
+
+export default async function Academy({
+  section,
+  id,
+  q = {},
+}: {
+  section: string;
+  id?: string;
+  q?: Record<string, string>;
+}) {
+  const { dict, locale } = await getDictionary(),
+    a = dict.academy;
+  const home = section === "home";
+  const links = ["catalog", "method", "career", "shop", "pricing", "about", "faq"] as const;
+  const navigation = links.map((key) => (
+    <Link key={key} prefetch={false} href={"/academy/" + key} aria-current={key === section ? "page" : undefined}>
+      {a[key]}
+    </Link>
+  ));
+  function content() {
+    switch (section) {
+      case "home":
+        return (
+          <>
+            <section className="grid items-center gap-9 py-9 md:py-16 lg:grid-cols-2">
+              <div>
+                <div className="eyebrow">FUTURE CLASSROOM &nbsp; / &nbsp; {a.academy}</div>
+                <h1 className="mt-6">{a.headline}</h1>
+                <p className="mt-6 max-w-lg text-lg">{a.lead}</p>
+                <div className="mt-8 flex flex-wrap gap-6 items-center">
+                  <Link prefetch={false} href="/academy/catalog" className="cta">
+                    {a.explore}
+                  </Link>
+                  <Link prefetch={false} href={"/today"}>
+                    {a.today}
+                  </Link>
+                </div>
+              </div>
+              <Image
+                src="/academy/1523580494863-6f3031224c94.jpg"
+                width={1100}
+                height={733}
+                alt=""
+                sizes="(max-width:1024px) 94vw, 560px"
+                preload
+                quality={60}
+                className="w-full object-cover rounded-md lg:aspect-[1.18]"
+              />
+            </section>
+            <div className="flex justify-between border-t border-line pt-9 items-center mb-6">
+              <h2>{a.paths}</h2>
+              <Link prefetch={false} href={"/subjects"}>
+                {dict.nav.subjects}
+              </Link>
+            </div>
+            <div className="tiles">
+              {(["computer_science", "english", "entrepreneurship"] as const).map((s, i) => (
+                <Link key={s} prefetch={false} href={"/subjects/" + s} className="block border-t border-line-strong py-5">
+                  <div className="eyebrow">0{i + 1}</div>
+                  <h3 className="my-3">{dict.subjects[s]}</h3>
+                  <p>{SUBJECT_CATALOG.find((e) => e.id === s)!.description[locale]}</p>
+                </Link>
+              ))}
+            </div>
+          </>
+        );
+      case "shop":
+      case "catalog":
+        return <Catalog id={id} q={q} shop={section === "shop"} />;
+      case "pricing": {
+        return (
+          <div className="tiles">
+            {packages.map((p) => (
+              <article key={p.id}>
+                <h2>{p.id}</h2>
+                <strong>
+                  {p.gel} ₾ / {a.monthly}
+                </strong>
+                <p>{p.features[locale]}</p>
+              </article>
+            ))}
+          </div>
+        );
+      }
+      case "faq":
+        return (
+          <>
+            <details open>
+              <summary>{a.question}</summary>
+              <p>{a.answer}</p>
+            </details>
+            <details>
+              <summary>{a.method}</summary>
+              <p>{a.methodText}</p>
+            </details>
+          </>
+        );
+      case "career":
+        return (
+          <>
+            <p>{a.careerText}</p>
+            <Link prefetch={false} className="cta" href="/career">
+              {a.career}
+            </Link>
+          </>
+        );
+      case "method":
+      case "about":
+        return (
+          <>
+            <p className="text-xl">{section === "method" ? a.methodText : a.aboutText}</p>
+            <Link prefetch={false} className="cta" href={"/subjects"}>
+              {a.paths}
+            </Link>
+          </>
+        );
+      default:
+        notFound();
+    }
+  }
+  return (
+    <div className="academy mx-auto max-w-7xl px-5 sm:px-10">
+      {supabaseConfig() && <AuthHashRedirect />}
+      <header className="relative py-4 md:py-5 border-b border-line">
+        <div className="flex items-center justify-between gap-3 flex-wrap max-md:pr-11">
+          <Logo label="FUTURE CLASSROOM" href="/academy" />
+          <div className="flex gap-4 items-center text-sm flex-wrap">
+            <Lang locale={locale} />
+            <Link prefetch={false} className="cta" href="/classroom-preview">
+              {a.classroom}
+            </Link>
+          </div>
+        </div>
+        <nav aria-label={dict.nav.mainNavigation} className="mt-5 hidden md:flex gap-x-6 gap-y-3 flex-wrap text-sm">
+          {navigation}
+        </nav>
+        <details className="academy-menu">
+          <summary aria-label={dict.nav.mainNavigation}>
+            <Menu aria-hidden size={23} />
+          </summary>
+          <nav aria-label={dict.nav.mainNavigation} className="grid gap-4 text-sm pt-5">
+            {navigation}
+          </nav>
+        </details>
+      </header>
+      {["catalog", "shop", "pricing"].includes(section) && (
+        <p className="py-4 text-sm" role="status">
+          {a.readOnly}
+        </p>
+      )}
+      <main id="main" className={home ? "" : "py-12 space-y-7 min-h-[55vh]"}>
+        {!home && !id && <h1>{a[section as keyof typeof a]}</h1>}
+        {content()}
+      </main>
+      <footer className="flex flex-wrap gap-6 mt-16 py-10 border-t border-line text-sm">
+        <strong>FUTURE CLASSROOM</strong>
+        <Link prefetch={false} href="/privacy">
+          {dict.meta.pages.privacy}
+        </Link>
+        <Link prefetch={false} href="/join">
+          {dict.nav.join}
+        </Link>
+      </footer>
+    </div>
+  );
+}
