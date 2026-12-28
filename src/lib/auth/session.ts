@@ -1,3 +1,4 @@
+import { cache } from "react";
 import "server-only";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
@@ -85,7 +86,7 @@ function toCurrentUser(row: UserRow): CurrentUser {
 }
 
 /** The signed-in user, resolved from the server-side session table (or, with open access, the demo view the visitor chose). */
-export async function getCurrentUser(): Promise<CurrentUser | null> {
+export const getCurrentUser = cache(async function getCurrentUser(): Promise<CurrentUser | null> {
   const store = await cookies();
   const token = store.get(AUTH_COOKIE)?.value;
   if (token) {
@@ -102,7 +103,7 @@ export async function getCurrentUser(): Promise<CurrentUser | null> {
     }
   }
   return null;
-}
+});
 
 export function isStaff(user: CurrentUser | null): boolean {
   return user?.role === "teacher" || user?.role === "admin";
