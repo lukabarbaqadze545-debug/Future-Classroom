@@ -38,6 +38,7 @@ export default async function HomePage() {
     <>
       <SiteHeader />
       <PageContainer>
+        <Link href="/academy" className="block mb-4 text-sm text-brand-ink underline">{dict.academy.preview} {dict.academy.previewLink} →</Link>
         {/* Hero */}
         <section className="relative isolate overflow-hidden rounded-[32px] bg-night text-white shadow-[var(--shadow-raised)] ring-1 ring-white/10">
           <Aurora />

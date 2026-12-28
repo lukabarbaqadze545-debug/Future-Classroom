@@ -54,7 +54,7 @@ export async function SiteHeader() {
       <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-2.5 sm:px-6 lg:px-8">
         <Logo label={dict.common.appName} href={staff ? "/teacher" : user ? "/student" : "/"} />
         <div className="order-3 w-full">
-          <NavLinks items={items} label={dict.nav.mainNavigation} />
+          <NavLinks items={[...items,{href:"/academy",label:dict.academy.academy},...(user?[{href:"/workspace",label:dict.academy.workspace}]:[])]} label={dict.nav.mainNavigation} />
         </div>
         <div className="ml-auto flex items-center gap-2">
           <AIStatusBadge status={getAIStatus()} dict={dict} />
